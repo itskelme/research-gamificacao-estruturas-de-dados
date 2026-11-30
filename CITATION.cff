@@ -1,0 +1,37 @@
+cff-version: 1.2.0
+message: "Se você usar este trabalho, cite-o com os dados abaixo."
+title: "Gamificação guiada por harness em disciplinas técnicas: ensaio exploratório com Estruturas de Dados"
+abstract: >-
+  Ensaio acadêmico e pesquisa inicial sobre gamificação no ensino de disciplinas
+  técnicas, com um jogo educacional de Estruturas de Dados em C. É um produto do
+  gamified-learning-harness. O jogo foi testado tecnicamente, mas não houve
+  estudo com participantes nem medição de aprendizagem.
+type: software
+authors:
+  - family-names: "Santos da Silva"
+    given-names: "Diego Kelme"
+    alias: itskelme
+    affiliation: "Universidade Federal de Santa Maria (UFSM), Sistemas de Informação"
+version: 0.1.0
+date-released: 2026-11-30
+license: CC-BY-NC-4.0
+repository-code: "https://github.com/itskelme/research-gamificacao-estruturas-de-dados"
+keywords:
+  - gamificação
+  - gamification
+  - estruturas de dados
+  - data structures
+  - ensino de computação
+  - computer science education
+  - visualização de algoritmos
+  - algorithm visualization
+  - retrieval practice
+  - game-based learning
+references:
+  - type: software
+    title: "Gamified Learning Harness"
+    authors:
+      - family-names: "Santos da Silva"
+        given-names: "Diego Kelme"
+    url: "https://github.com/itskelme/gamified-learning-harness"
+    year: 2026

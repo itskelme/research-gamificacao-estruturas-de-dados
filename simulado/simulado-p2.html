@@ -1,0 +1,3449 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Torre da P2: jogo de Estruturas de Dados em C</title>
+<meta name="description" content="Jogo educacional de Estruturas de Dados em C: filas, recursão, árvores, ABB, heap, grafos, Kruskal e Prim, com visualizador passo a passo. Funciona no celular, sem internet.">
+<meta name="author" content="Diego Kelme Santos da Silva">
+<meta property="og:title" content="Torre da P2: jogo de Estruturas de Dados em C">
+<meta property="og:description" content="Jogo educacional de Estruturas de Dados em C: filas, recursão, árvores, ABB, heap, grafos, Kruskal e Prim, com visualizador passo a passo. Funciona no celular, sem internet.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<style>
+:root{
+  --fundo:#f6f7f5; --papel:#ffffff; --texto:#1b211d; --suave:#5b665f; --linha:#d7ddd8;
+  --acao:#1f5f46; --acao-texto:#ffffff; --codigo:#eef2ef; --certo:#1d6b3c; --certo-f:#e3f3e8;
+  --errado:#a3271d; --errado-f:#fbe7e4; --marca:#cfe6da; --atual:#ffe08a; --atual-texto:#2b2200;
+  --v-cinza:#b4bdb8; --v-preto:#1b211d; --v-preto-texto:#ffffff;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --fundo:#121614; --papel:#1a201d; --texto:#e8eeea; --suave:#9daaa2; --linha:#34403a;
+    --acao:#7fd0a8; --acao-texto:#0c1a13; --codigo:#0e1210; --certo:#86d9a5; --certo-f:#16301f;
+    --errado:#ff9c8f; --errado-f:#3a1a16; --marca:#2c4a3b; --atual:#e2b93b; --atual-texto:#1d1600;
+    --v-cinza:#66726b; --v-preto:#000000; --v-preto-texto:#ffffff;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--fundo);color:var(--texto);
+  font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:2;background:var(--fundo);border-bottom:1px solid var(--linha);
+  padding:10px 16px}
+.topo{max-width:680px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;min-height:28px}
+.topo b{font-size:15px}
+.topo span{color:var(--suave)}
+.barra{max-width:680px;margin:8px auto 0;display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.barra i{height:6px;border-radius:3px;background:var(--linha)}
+.barra i.ok{background:var(--certo)}
+.barra i.agora{background:var(--acao);opacity:.55}
+.barra i.erro{background:var(--errado)}
+main{max-width:680px;margin:0 auto;padding:16px 16px 48px}
+h1{font-size:22px;line-height:1.25;margin:4px 0 12px;text-wrap:balance}
+h2{font-size:17px;margin:24px 0 8px}
+h3{font-size:16px;margin:0 0 10px}
+p{margin:0 0 12px}
+pre{background:var(--codigo);border:1px solid var(--linha);border-radius:8px;padding:12px;margin:0 0 12px;
+  overflow-x:auto;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;tab-size:3}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em;
+  background:var(--codigo);padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+
+.topo b{flex:1;white-space:nowrap}
+.topo span{white-space:nowrap;font-variant-numeric:tabular-nums}
+.som{flex:none;width:44px;height:44px;margin:-8px -10px -8px 0;border:0;background:none;display:grid;place-items:center}
+.som svg{width:24px;height:24px;margin:0}
+.som path{fill:none;stroke:var(--texto);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* jogo */
+.alvo{fill:transparent;cursor:pointer}
+.alvo-l{stroke:transparent;stroke-width:26;cursor:pointer}
+.dica{color:var(--suave);font-size:14px;margin:10px 0 4px}
+.chip:active,.op:active,.grande:active,.controles button:active,.andar:active{transform:translateY(3px)}
+.nivel{border:2px solid var(--acao);border-radius:10px;background:var(--papel);padding:14px;margin:0 0 14px}
+.nivel b{font-size:18px}
+.trilho{height:12px;border-radius:6px;background:var(--linha);overflow:hidden;margin:8px 0}
+.trilho i{display:block;height:100%;background:var(--acao);transition:width .5s}
+.nivel p{margin:0;color:var(--suave);font-size:14px}
+.numeros{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px;text-align:center}
+.numeros div{border:1px solid var(--linha);border-radius:10px;background:var(--papel);padding:10px 4px;font-size:13px;color:var(--suave)}
+.numeros b{display:block;font-size:22px;color:var(--texto);font-variant-numeric:tabular-nums}
+.torre{list-style:none;margin:0 0 14px;padding:0 0 6px;border-bottom:6px solid var(--suave)}
+.torre li{margin:0 auto 3px}
+.andar{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:8px;width:100%;min-height:44px;padding:6px 10px;
+  text-align:left;font-size:15px;line-height:1.25;border:1px solid var(--linha);border-radius:6px;background:var(--papel)}
+.andar.passou{background:var(--marca);border-color:var(--acao)}
+.andar.recorde{border-width:3px}
+.andar b{font-variant-numeric:tabular-nums}
+.andar small{display:block;font-size:12px;font-weight:700}
+.estrelas{letter-spacing:1px;white-space:nowrap}
+.medalhas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px;padding:0;list-style:none}
+.medalhas li{border:1px dashed var(--suave);border-radius:10px;padding:10px;font-size:13px;color:var(--suave);line-height:1.35}
+.medalhas b{display:block;font-size:15px}
+.medalhas li.tem{border:2px solid var(--acao);background:var(--marca);color:var(--texto)}
+.previsao{border:2px solid var(--acao);border-radius:10px;padding:12px;margin:0 0 8px;animation:entra .2s ease-out}
+.previsao p{font-weight:600;margin:0 0 10px;overflow-wrap:anywhere}
+.previsao .chips{margin-bottom:4px}
+.previu{font-weight:700;margin:0 0 6px}
+.previu.sim{color:var(--certo)}
+.previu.nao{color:var(--errado)}
+.marcar{display:flex;align-items:center;gap:10px;min-height:44px;margin:0 0 12px}
+.marcar input{width:22px;height:22px;accent-color:var(--acao)}
+.ganho{margin:6px 0 0;font-weight:600}
+.parte.certa{animation:pula .3s steps(3)}
+.parte.errada{animation:treme .4s steps(1)}
+.avisos{position:fixed;top:72px;left:16px;right:16px;z-index:5;display:grid;gap:8px;justify-items:center;pointer-events:none}
+.toast{max-width:420px;background:var(--texto);color:var(--fundo);border-radius:10px;padding:10px 16px;text-align:center;
+  font-size:15px;animation:entra .25s ease-out}
+.toast b{display:block}
+.toast.xp{background:var(--atual);color:var(--atual-texto);font-weight:700;border-radius:20px;padding:5px 14px}
+@keyframes entra{from{transform:translateY(-8px);opacity:0}}
+@keyframes pula{50%{transform:scale(1.02)}}
+@keyframes treme{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-4px)}}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* desenhos */
+svg{display:block;width:100%;height:auto;max-width:440px;margin:0 auto 12px}
+svg text{fill:var(--texto);font:600 14px system-ui,sans-serif;text-anchor:middle;dominant-baseline:central}
+svg text.peq{font-size:12px;fill:var(--suave)}
+.no{fill:var(--papel);stroke:var(--acao);stroke-width:2}
+.no.trilha{fill:var(--marca);stroke-width:3}
+.no.feito{fill:var(--marca)}
+.no.atual{fill:var(--atual);stroke:var(--texto);stroke-width:4}
+.no.cinza{fill:var(--v-cinza);stroke:var(--texto);stroke-width:3;stroke-dasharray:5 3}
+.no.preto{fill:var(--v-preto);stroke:var(--suave)}
+.no.vazio{fill:none;stroke:var(--suave);stroke-dasharray:4 4}
+svg text.t-atual{fill:var(--atual-texto)}
+svg text.t-preto{fill:var(--v-preto-texto)}
+svg text.t-vazio{fill:var(--suave);font-weight:400}
+.lig{stroke:var(--suave);stroke-width:2;fill:none}
+.lig.forte{stroke:var(--certo);stroke-width:5}
+.lig.olha{stroke:var(--texto);stroke-width:5;stroke-dasharray:9 5}
+.lig.cand{stroke:var(--acao);stroke-width:3;stroke-dasharray:3 4}
+.lig.fora{stroke:var(--errado);stroke-width:2;stroke-dasharray:2 6}
+.ponta{fill:var(--suave)}
+.ponta.forte{fill:var(--certo)}
+.fundo-peso{fill:var(--fundo)}
+.selo-f{fill:var(--acao)}
+svg text.selo-t{fill:var(--acao-texto);font-size:11px;font-weight:700}
+
+/* respostas */
+.parte{background:var(--papel);border:1px solid var(--linha);border-radius:10px;padding:14px;margin:0 0 14px}
+.parte>p:first-child{font-weight:600}
+.parte.certa{border-color:var(--certo);background:var(--certo-f)}
+.parte.errada{border-color:var(--errado);background:var(--errado-f)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-width:48px;min-height:44px;padding:8px 12px;border:1px solid var(--linha);border-radius:8px;
+  background:var(--fundo);font-weight:600}
+.chip:disabled{opacity:.28;cursor:default}
+.saida{min-height:48px;border:1px dashed var(--suave);border-radius:8px;padding:10px 12px;margin:0 0 10px;
+  font-weight:600;overflow-wrap:anywhere;white-space:pre-wrap}
+.saida.vazia{color:var(--suave);font-weight:400}
+.mini{display:flex;gap:8px;margin-top:10px}
+.mini button,.texto{min-height:44px;padding:6px 14px;border:0;background:none;text-decoration:underline;color:var(--suave)}
+input[type=text]{font:inherit;font-size:18px;width:120px;min-height:48px;padding:8px 12px;border-radius:8px;
+  border:1px solid var(--suave);background:var(--fundo);color:var(--texto)}
+.op{display:block;width:100%;text-align:left;min-height:48px;padding:10px 12px;margin:0 0 8px;
+  border:1px solid var(--linha);border-radius:8px;background:var(--fundo)}
+.op[aria-pressed=true]{border-color:var(--acao);background:var(--marca);box-shadow:inset 0 0 0 1px var(--acao)}
+.op:disabled{cursor:default}
+.op.gabarito{border-color:var(--certo);box-shadow:inset 0 0 0 2px var(--certo)}
+.resp{margin:10px 0 0;font-weight:600}
+.grande{display:block;width:100%;min-height:54px;border:1px solid var(--acao);border-radius:10px;background:var(--acao);
+  color:var(--acao-texto);font-weight:700;font-size:17px;margin:8px 0 0}
+.grande:disabled{opacity:.4;cursor:default}
+.grande.perigo{background:var(--errado);border-color:var(--errado);color:var(--papel)}
+.grande.leve{background:none;color:var(--acao)}
+.aviso{border-radius:10px;padding:14px;margin:0 0 14px}
+.aviso.ok{background:var(--certo-f);color:var(--certo)}
+.aviso.ruim{background:var(--errado-f);color:var(--errado)}
+.aviso b{display:block;font-size:18px}
+.rolagem{overflow-x:auto;margin:0 0 12px}
+table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+td,th{border:1px solid var(--linha);padding:5px 8px;text-align:left;white-space:nowrap}
+table.matriz{margin:0 auto}
+table.matriz td,table.matriz th{text-align:center;width:42px;height:44px;padding:0}
+table.matriz th button{width:100%;height:100%;min-height:44px;border:0;background:none;font-weight:700;text-decoration:underline}
+table.matriz td button{width:100%;height:100%;min-height:44px;border:0;background:none;font-weight:600}
+table.matriz.pequena td,table.matriz.pequena th{width:36px;height:27px}
+table.matriz.pequena td.olha{background:var(--atual);color:var(--atual-texto);font-weight:700;outline:2px solid var(--texto);outline-offset:-2px}
+.listas{margin:12px 0 0;font:600 15px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+table.matriz td.um{font-weight:700;background:var(--marca)}
+table.matriz tr.sel td,table.matriz tr.sel th{border-top:3px solid var(--texto);border-bottom:3px solid var(--texto)}
+.modelo{border:1px solid var(--linha);border-radius:10px;background:var(--papel);padding:14px;margin:0 0 14px}
+.lembrar{border:2px solid var(--acao);border-radius:10px;padding:12px 14px;margin:0 0 14px;font-weight:600}
+.lembrar span{display:block;font-weight:400;color:var(--suave);font-size:14px}
+details{margin:0 0 14px}
+summary{min-height:44px;padding:10px 0;cursor:pointer;color:var(--suave);text-decoration:underline}
+
+/* visualizador passo a passo */
+.visor{background:var(--papel);border:1px solid var(--linha);border-radius:10px;padding:14px;margin:0 0 14px}
+.controles{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;text-align:center}
+.controles button{min-height:48px;border:1px solid var(--acao);border-radius:8px;background:none;font-weight:700;padding:0 6px}
+.controles button.prox{background:var(--acao);color:var(--acao-texto)}
+.controles button:disabled{opacity:.35;cursor:default}
+.controles span{font-size:14px;color:var(--suave);font-variant-numeric:tabular-nums;white-space:nowrap}
+.visor input[type=range]{display:block;width:100%;height:40px;margin:2px 0 4px;accent-color:var(--acao)}
+.nota{min-height:6em;margin:0 0 8px}
+.visor .fundo-peso{fill:var(--papel)}
+.tira{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:34px;margin:0 0 8px;font-size:14px}
+.tira b{flex:0 0 100%;font-size:13px;color:var(--suave);font-weight:600}
+.tira i{font-style:normal;font-weight:600;border:1px solid var(--suave);border-radius:6px;padding:2px 8px;background:var(--fundo)}
+.tira em{color:var(--suave);font-style:normal}
+.visor pre{max-height:250px;overflow:auto;padding:8px 0;margin:8px 0 0;position:relative}
+.visor pre span{display:block;width:max-content;min-width:100%;padding-right:12px}
+.visor pre span::before{content:"   "}
+.visor pre span.agora{background:var(--atual);color:var(--atual-texto);font-weight:700}
+.visor pre span.agora::before{content:" ▸ "}
+.visor pre.corrido{font-family:inherit;font-size:15px}
+.visor pre.corrido span{width:auto;white-space:pre-wrap;padding:3px 12px}
+.saida span{display:inline-block;white-space:nowrap;margin-right:14px}
+.parecido{border-left:3px solid var(--acao);padding-left:10px;margin:0 0 14px}
+:focus-visible{outline:3px solid var(--acao);outline-offset:2px}
+/* visual de pixels: bordas de 3px com o canto cortado */
+.grande,.chip,.op,.controles button,.andar,.nivel,.numeros div,.medalhas li,.medalhas li.tem,.previsao,.toast,.toast.xp,
+.aviso,.lembrar,.parte,.visor,.modelo,.saida{border-radius:0;
+  clip-path:polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),
+  calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px))}
+.grande,.chip,.op,.controles button,.andar,.nivel,.numeros div,.medalhas li,.previsao,.lembrar,.parte,.visor,.modelo{border-width:3px;border-style:solid}
+.medalhas li{border-color:var(--linha)}
+.medalhas li.tem{border-color:var(--acao)}
+.aviso{border:3px solid currentColor}
+.saida{border:3px dashed var(--linha)}
+.op[aria-pressed=true]{box-shadow:none}
+.op.gabarito{box-shadow:none;border-color:var(--certo)}
+.andar.recorde{border-color:var(--atual)}
+.grande{box-shadow:inset 0 -5px 0 rgba(0,0,0,.22)}
+.grande.leve{box-shadow:inset 0 -5px 0 var(--marca)}
+.grande:active{box-shadow:none}
+.grande:focus-visible,.chip:focus-visible,.op:focus-visible,.controles button:focus-visible,.andar:focus-visible{outline-offset:-7px}
+.topo b,.topo span,.nivel b,.numeros b,.andar b,.grande,.controles button,.toast,.medalhas b{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700}
+.topo b{font-size:14px}
+.topo span{font-size:12px}
+.grande{font-size:16px}
+.barra i{height:8px;border-radius:0}
+.trilho{height:16px;border-radius:0;border:3px solid var(--texto);background:
+  repeating-linear-gradient(90deg,transparent 0 9px,var(--fundo) 9px 12px),var(--linha)}
+.trilho i{background:repeating-linear-gradient(90deg,var(--acao) 0 9px,var(--fundo) 9px 12px);transition:width .6s steps(8)}
+.estrelas{color:var(--acao)}
+.cena{display:block;width:100%;max-width:480px;margin:6px auto 18px;box-shadow:0 0 0 3px var(--texto);
+  image-rendering:crisp-edges;image-rendering:pixelated}
+.fx{position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
+.palco{position:relative}
+.mascote{position:absolute;left:0;top:0;width:24px;height:26px;pointer-events:none;visibility:hidden;
+  image-rendering:crisp-edges;image-rendering:pixelated;transition:transform .25s steps(5)}
+pre,input[type=text]{border-radius:0}
+input[type=text]{border-width:3px}
+</style>
+</head>
+<body>
+<header>
+  <div class="topo"><b id="onde">Torre da P2</b><span id="placar"></span><button type="button" class="som" id="som"></button></div>
+  <div class="barra" id="barra" aria-hidden="true"></div>
+</header>
+<main id="tela"></main>
+
+<script id="logica">
+var Sim = (function () {
+  'use strict';
+
+  /* ---------- utilitarios ---------- */
+  function criaRng(seed) {
+    var s = seed >>> 0;
+    return function () {
+      s = (s + 0x6D2B79F5) >>> 0;
+      var t = s;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function inteiro(r, a, b) { return a + Math.floor(r() * (b - a + 1)); }
+  function escolhe(r, v) { return v[Math.floor(r() * v.length)]; }
+  function embaralha(r, v) {
+    var a = v.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(r() * (i + 1)), t = a[i];
+      a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function sorteia(r, n, max) {
+    var v = [];
+    for (var i = 1; i <= max; i++) v.push(i);
+    return embaralha(r, v).slice(0, n);
+  }
+  function cresc(v) { return v.slice().sort(function (a, b) { return a - b; }); }
+  function arr(n) { return Math.round(n * 10) / 10; }
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function codigo(linhas) { return '<pre>' + esc(linhas.join('\n')) + '</pre>'; }
+  /* numero da linha do codigo que contem o texto; se nao achar, para tudo */
+  function L(cod, txt, vez) {
+    var falta = vez || 1;
+    for (var i = 0; i < cod.length; i++) {
+      if (cod[i].indexOf(txt) >= 0 && --falta === 0) return i;
+    }
+    throw new Error('linha nao encontrada: ' + txt);
+  }
+  function tira(rotulo, itens) {
+    return '<div class="tira"><b>' + esc(rotulo) + '</b>' + (itens.length
+      ? itens.map(function (x) { return '<i>' + esc(x) + '</i>'; }).join('')
+      : '<em>vazio</em>') + '</div>';
+  }
+  function seq(pergunta, opcoes, certa, espelho) {
+    return { tipo: 'seq', pergunta: pergunta, opcoes: opcoes.map(String), certa: certa.map(String), espelho: espelho || null };
+  }
+  function num(pergunta, certa) { return { tipo: 'num', pergunta: pergunta, certa: certa }; }
+  function mc(r, pergunta, certa, erradas) {
+    var ops = embaralha(r, [certa].concat(erradas));
+    return { tipo: 'mc', pergunta: pergunta, opcoes: ops, certa: ops.indexOf(certa) };
+  }
+  function confere(parte, resp) {
+    if (parte.tipo === 'seq') return resp.join('|') === parte.certa.join('|');
+    if (parte.tipo === 'num') return /^-?\d+$/.test(String(resp).trim()) && Number(resp) === parte.certa;
+    return resp === parte.certa;
+  }
+
+  /* pergunta que o treino faz antes de mostrar o ultimo quadro de q */
+  function preve(q, texto, certa, outras) {
+    var ops = [];
+    [certa].concat(outras).forEach(function (o) {
+      o = String(o);
+      if (ops.indexOf(o) < 0) ops.push(o);
+    });
+    if (ops.length >= 2) q[q.length - 1].prev = { t: texto, c: String(certa), ops: ops.slice(0, 4), fixa: false };
+  }
+  /* igual, mas com as opcoes sempre na mesma ordem (Sim/Nao, por exemplo) */
+  function preveFixa(q, texto, ops, certa) {
+    q[q.length - 1].prev = { t: texto, c: certa, ops: ops, fixa: true };
+  }
+  function infos(v) { return v.map(function (n) { return n.info; }); }
+  function alvo(x, y, v) {
+    return '<circle class="alvo" data-v="' + esc(v) + '" cx="' + arr(x) + '" cy="' + arr(y) + '" r="24"/>';
+  }
+
+  /* ---------- pecas dos desenhos ---------- */
+  function selo(x, y, txt) {
+    txt = String(txt);
+    var w = 10 + 7 * txt.length;
+    x = Math.max(w / 2 + 1, Math.min(359 - w / 2, x));
+    return '<rect class="selo-f" x="' + arr(x - w / 2) + '" y="' + arr(y - 9) + '" width="' + w + '" height="18" rx="9"/>' +
+      '<text class="selo-t" x="' + arr(x) + '" y="' + arr(y) + '">' + esc(txt) + '</text>';
+  }
+  function bola(x, y, raio, txt, classe) {
+    return '<circle class="no ' + (classe || '') + '" cx="' + arr(x) + '" cy="' + arr(y) + '" r="' + raio + '"/>' +
+      '<text class="' + (classe ? 't-' + classe : '') + '" x="' + arr(x) + '" y="' + arr(y) + '">' + esc(txt) + '</text>';
+  }
+  function svg(h, rotulo, dentro, extra) {
+    return '<svg' + (extra || '') + ' viewBox="0 0 360 ' + h + '" role="img" aria-label="' + esc(rotulo).replace(/"/g, '') + '">' + dentro + '</svg>';
+  }
+
+  /* ---------- arvores ---------- */
+  var proxId = 1;
+  function no(v) { return { id: proxId++, info: v, esq: null, dir: null }; }
+  function pre(a) { return a ? [a.info].concat(pre(a.esq), pre(a.dir)) : []; }
+  function sim(a) { return a ? sim(a.esq).concat([a.info], sim(a.dir)) : []; }
+  function pos(a) { return a ? pos(a.esq).concat(pos(a.dir), [a.info]) : []; }
+  function niveis(a) { return a ? 1 + Math.max(niveis(a.esq), niveis(a.dir)) : 0; }
+  function nos(a) { return a ? [a].concat(nos(a.esq), nos(a.dir)) : []; }
+  function clona(a) { return a ? { id: a.id, info: a.info, esq: clona(a.esq), dir: clona(a.dir) } : null; }
+  function arvoreSolta(r, valores, maxNiveis) {
+    var raiz = no(valores[0]);
+    for (var i = 1; i < valores.length; i++) {
+      for (;;) {
+        var p = raiz, prof = 1, posto = false;
+        while (prof < maxNiveis) {
+          var lado = r() < 0.5 ? 'esq' : 'dir';
+          if (!p[lado]) { p[lado] = no(valores[i]); posto = true; break; }
+          p = p[lado]; prof++;
+        }
+        if (posto) break;
+      }
+    }
+    return raiz;
+  }
+  function insere(a, v) {
+    if (a === null) return no(v);
+    if (v < a.info) a.esq = insere(a.esq, v);
+    else a.dir = insere(a.dir, v);
+    return a;
+  }
+  function montaABB(vals) { return vals.reduce(function (a, v) { return insere(a, v); }, null); }
+  /* mesma logica do abb_retira dos slides: no caso 3 sobe o mais a direita da esquerda */
+  function retira(x, v) {
+    if (x === null) return null;
+    if (x.info > v) x.esq = retira(x.esq, v);
+    else if (x.info < v) x.dir = retira(x.dir, v);
+    else if (!x.esq && !x.dir) x = null;
+    else if (!x.esq) x = x.dir;
+    else if (!x.dir) x = x.esq;
+    else {
+      var f = x.esq;
+      while (f.dir) f = f.dir;
+      x.info = f.info;
+      f.info = v;
+      x.esq = retira(x.esq, v);
+    }
+    return x;
+  }
+  function layout(a) {
+    var total = nos(a).length, px = 360 / total, i = 0, p = {};
+    (function anda(n, prof) {
+      if (!n) return;
+      anda(n.esq, prof + 1);
+      p[n.id] = { x: (i + 0.5) * px, y: prof * 58 + 36 };
+      i++;
+      anda(n.dir, prof + 1);
+    })(a, 0);
+    return { p: p, h: niveis(a) * 58 + 8 };
+  }
+  /* o: lay, visiveis{id}, classe{id}, selo{id} (direita), nome{id} (esquerda) */
+  function desenha(a, o) {
+    o = o || {};
+    var lay = o.lay || layout(a), lig = '', bolas = '', selos = '', alvos = '', vistos = [];
+    var ve = function (n) { return n && (!o.visiveis || o.visiveis[n.id]); };
+    nos(a).forEach(function (n) {
+      if (!ve(n)) return;
+      var q = lay.p[n.id];
+      vistos.push(n.info);
+      [n.esq, n.dir].forEach(function (f) {
+        if (!ve(f)) return;
+        var t = lay.p[f.id];
+        lig += '<line class="lig" x1="' + arr(q.x) + '" y1="' + q.y + '" x2="' + arr(t.x) + '" y2="' + t.y + '"/>';
+      });
+      bolas += bola(q.x, q.y, 17, n.info, o.classe && o.classe[n.id]);
+      if (o.selo && o.selo[n.id] !== undefined) selos += selo(q.x + 16, q.y - 20, o.selo[n.id]);
+      if (o.nome && o.nome[n.id] !== undefined) selos += selo(q.x - 16, q.y - 20, o.nome[n.id]);
+      if (o.toca) alvos += alvo(q.x, q.y, n.info);
+    });
+    return svg(lay.h, 'Árvore, em pré-ordem: ' + (vistos.join(', ') || 'vazia'), lig + bolas + selos + alvos, ' data-mascote');
+  }
+  function mapa(ids, valor) {
+    var m = {};
+    ids.forEach(function (id, i) { m[id] = typeof valor === 'function' ? valor(i) : valor; });
+    return m;
+  }
+  /* desenho da arvore com a ordem em que a pessoa tocou nos valores */
+  function espelhoArvore(a) {
+    return function (resp) {
+      var s = {}, c = {};
+      nos(a).forEach(function (n) {
+        var k = resp.indexOf(String(n.info));
+        if (k >= 0) { s[n.id] = k + 1; c[n.id] = 'feito'; }
+      });
+      return desenha(a, { selo: s, classe: c, toca: true });
+    };
+  }
+
+  /* ---------- 1. fila dupla circular ---------- */
+  var N = 5;
+  var COD1 = [
+    '#define N 5',
+    '/* fila2_cria: n = 0 e ini = 0 */',
+    'void fila2_insere_fim (Fila2* f, float v) {',
+    '   int fim = (f->ini + f->n) % N;',
+    '   f->vet[fim] = v;',
+    '   f->n++;',
+    '}',
+    'void fila2_insere_ini (Fila2* f, float v) {',
+    '   int prec = (f->ini - 1 + N) % N;',
+    '   f->vet[prec] = v;',
+    '   f->ini = prec;',
+    '   f->n++;',
+    '}',
+    'float fila2_retira_ini (Fila2* f) {',
+    '   float v = f->vet[f->ini];',
+    '   f->ini = (f->ini + 1) % N;',
+    '   f->n--;',
+    '   return v;',
+    '}',
+    'float fila2_retira_fim (Fila2* f) {',
+    '   int ult = (f->ini + f->n - 1) % N;',
+    '   float v = f->vet[ult];',
+    '   f->n--;',
+    '   return v;',
+    '}'
+  ];
+  function rodaDeque(ops) {
+    var f = { ini: 0, n: 0, vet: [null, null, null, null, null] }, passos = [], virou = false;
+    ops.forEach(function (o) {
+      var k;
+      if (o.op === 'insere_fim') {
+        k = (f.ini + f.n) % N; f.vet[k] = o.v; f.n++;
+      } else if (o.op === 'insere_ini') {
+        k = (f.ini - 1 + N) % N;
+        if (f.ini === 0) virou = true;
+        f.vet[k] = o.v; f.ini = k; f.n++;
+      } else if (o.op === 'retira_ini') {
+        f.vet[f.ini] = null; f.ini = (f.ini + 1) % N; f.n--;
+      } else {
+        k = (f.ini + f.n - 1) % N; f.vet[k] = null; f.n--;
+      }
+      passos.push({ o: o, ini: f.ini, n: f.n, vet: f.vet.slice() });
+    });
+    var itens = [];
+    for (var i = 0; i < f.n; i++) itens.push(f.vet[(f.ini + i) % N]);
+    return { ini: f.ini, n: f.n, itens: itens, passos: passos, virou: virou };
+  }
+  function chamada(o) {
+    return 'fila2_' + o.op + '(f' + (o.v === undefined ? '' : ', ' + o.v) + ')';
+  }
+  function naFila(f) {
+    var v = [];
+    for (var i = 0; i < f.n; i++) v.push((f.ini + i) % N);
+    return v;
+  }
+  /* vetor em linha (como nos slides) e o mesmo vetor em circulo */
+  function desenhaFila(f, alvo) {
+    var s = '', dentro = naFila(f), ult = f.n ? dentro[f.n - 1] : -1, i;
+    for (i = 0; i < N; i++) {
+      var ativo = dentro.indexOf(i) >= 0, classe = i === alvo ? 'atual' : ativo ? 'feito' : 'vazio';
+      var txt = f.vet[i] === null ? '?' : ativo ? f.vet[i] : '(' + f.vet[i] + ')';
+      var x = 30 + i * 60;
+      s += '<rect class="no ' + classe + '" x="' + (x + 2) + '" y="28" width="56" height="42" rx="6"/>' +
+        '<text class="t-' + classe + '" x="' + (x + 30) + '" y="49">' + txt + '</text>' +
+        '<text class="peq" x="' + (x + 30) + '" y="83">' + i + '</text>';
+      if (i === f.ini && i === ult) s += selo(x + 30, 14, 'ini e fim');
+      else if (i === f.ini) s += selo(x + 30, 14, 'ini');
+      else if (i === ult) s += selo(x + 30, 14, 'fim');
+      var ang = (-90 + i * 72) * Math.PI / 180, cx = Math.cos(ang), cy = Math.sin(ang);
+      s += bola(180 + 72 * cx, 226 + 72 * cy, 23, txt, classe) +
+        '<text class="peq" x="' + arr(180 + 106 * cx) + '" y="' + arr(226 + 106 * cy) + '">' + i + '</text>';
+    }
+    s += '<text x="180" y="217">n = ' + f.n + '</text><text class="peq" x="180" y="237">ini = ' + f.ini + '</text>';
+    return svg(334, 'Vetor circular: ini ' + f.ini + ', n ' + f.n + ', fila: ' +
+      (dentro.map(function (k) { return f.vet[k]; }).join(', ') || 'vazia'), s);
+  }
+  function visorDeque(ops) {
+    var f = { ini: 0, n: 0, vet: [null, null, null, null, null] }, q = [];
+    function foto(o, linhas, texto, alvo) {
+      q.push({
+        l: linhas, fig: desenhaFila(f, alvo),
+        nota: (o ? '<b>' + chamada(o) + '</b><br>' : '') + texto,
+        extra: tira('Fila, do início para o fim', naFila(f).map(function (k) { return f.vet[k]; }))
+      });
+    }
+    foto(null, [L(COD1, 'fila2_cria')], 'Fila recém-criada: <code>ini = 0</code> e <code>n = 0</code>. O ? indica posição sem valor conhecido.');
+    ops.forEach(function (o) {
+      var k, v;
+      if (o.op === 'insere_fim') {
+        k = (f.ini + f.n) % N;
+        foto(o, [L(COD1, 'int fim =')], 'fim = (ini + n) % N = (' + f.ini + ' + ' + f.n + ') % 5 = <b>' + k + '</b>', k);
+        preve(q, chamada(o) + ': em que posição o ' + o.v + ' entra?', k, [(k + 1) % N, (k + N - 1) % N]);
+        f.vet[k] = o.v; f.n++;
+        foto(o, [L(COD1, 'vet[fim] = v'), L(COD1, 'f->n++', 1)], 'A posição ' + k + ' recebe ' + o.v + ' e n passa a ' + f.n + '. O ini não muda.', k);
+      } else if (o.op === 'insere_ini') {
+        k = (f.ini - 1 + N) % N;
+        foto(o, [L(COD1, 'int prec =')], 'prec = (ini - 1 + N) % N = (' + f.ini + ' - 1 + 5) % 5 = <b>' + k + '</b>' +
+          (f.ini === 0 ? '<br>O ini está em 0, então volta para a última posição.' : ''), k);
+        preve(q, chamada(o) + ': em que posição o ' + o.v + ' entra?', k, [(k + 1) % N, (k + N - 1) % N]);
+        f.vet[k] = o.v; f.ini = k; f.n++;
+        foto(o, [L(COD1, 'vet[prec] = v'), L(COD1, 'f->ini = prec'), L(COD1, 'f->n++', 2)],
+          'A posição ' + k + ' recebe ' + o.v + ', o ini passa a ' + k + ' e n passa a ' + f.n + '.', k);
+      } else if (o.op === 'retira_ini') {
+        k = f.ini; v = f.vet[k];
+        foto(o, [L(COD1, 'float v = f->vet[f->ini]')], 'v = vet[ini] = vet[' + k + '] = <b>' + v + '</b>', k);
+        preve(q, chamada(o) + ': qual valor sai?', v, naFila(f).map(function (j) { return f.vet[j]; }));
+        f.ini = (k + 1) % N; f.n--;
+        foto(o, [L(COD1, 'f->ini = (f->ini + 1)'), L(COD1, 'f->n--', 1)],
+          'ini = (' + k + ' + 1) % 5 = <b>' + f.ini + '</b> e n passa a ' + f.n + '. O (' + v + ') continua no vetor, mas está fora da fila.');
+      } else {
+        k = (f.ini + f.n - 1) % N; v = f.vet[k];
+        foto(o, [L(COD1, 'int ult ='), L(COD1, 'f->vet[ult]')],
+          'ult = (ini + n - 1) % N = (' + f.ini + ' + ' + f.n + ' - 1) % 5 = <b>' + k + '</b>. v = ' + v, k);
+        preve(q, chamada(o) + ': qual valor sai?', v, naFila(f).map(function (j) { return f.vet[j]; }));
+        f.n--;
+        foto(o, [L(COD1, 'f->n--', 2)], 'Só o n muda: passa a ' + f.n + '. O (' + v + ') continua no vetor, mas está fora da fila.');
+      }
+    });
+    return { titulo: 'Execução na fila circular', cod: COD1, quadros: q,
+      fim: [f.ini].concat(naFila(f).map(function (k) { return f.vet[k]; })).join(' ') };
+  }
+  function q1(r) {
+    var ops, res, usados, ok;
+    do {
+      var vals = sorteia(r, 9, 9), n = 0;
+      ops = []; usados = [];
+      for (var i = 0; i < 8; i++) {
+        var pode = [];
+        if (n < N) pode.push('insere_fim', 'insere_ini', 'insere_ini');
+        if (n > 0 && i > 1) pode.push('retira_ini', 'retira_fim');
+        var op = escolhe(r, pode);
+        if (op.indexOf('insere') === 0) {
+          var v = vals.pop(); usados.push(v); ops.push({ op: op, v: v }); n++;
+        } else { ops.push({ op: op }); n--; }
+      }
+      res = rodaDeque(ops);
+      ok = res.virou && res.ini !== 0 && res.n >= 2 && res.n <= 4 &&
+        ['insere_fim', 'insere_ini', 'retira_ini', 'retira_fim'].every(function (t) {
+          return ops.some(function (o) { return o.op === t; });
+        });
+    } while (!ok);
+    var tab = '<div class="rolagem"><table><tr><th>operação</th><th>ini</th><th>n</th><th>vet[0..4]</th></tr>' +
+      res.passos.map(function (p) {
+        return '<tr><td>' + chamada(p.o).replace('fila2_', '') + '</td><td>' + p.ini + '</td><td>' + p.n +
+          '</td><td>' + p.vet.map(function (x) { return x === null ? '·' : x; }).join(' ') + '</td></tr>';
+      }).join('') + '</table></div><p>O ponto marca posição fora da fila.</p>';
+    return {
+      tema: 'Fila dupla (deque) em vetor circular', variante: 'deque',
+      enunciado: codigo(COD1) + '<p>Os testes de fila cheia e vazia foram omitidos. A fila começa vazia:</p>' +
+        desenhaFila({ ini: 0, n: 0, vet: [null, null, null, null, null] }) +
+        '<p>O <code>main</code> executa:</p>' + codigo(ops.map(function (o) { return chamada(o) + ';'; })),
+      antes: [],
+      partes: [
+        num('Quanto vale f->ini no final?', res.ini),
+        seq('Quais elementos estão na fila no final? Toque na ordem, do início para o fim.', cresc(usados), res.itens,
+          function (resp) { return tira('Sua fila: início à esquerda, fim à direita', resp); }),
+        mc(r, 'Por que a conta de prec soma N antes do % N?',
+          'Com ini = 0 a conta daria -1; somando N, o índice vira a posição N-1.',
+          ['Porque inserir no início aumenta a capacidade do vetor em N posições.',
+           'Para pular a posição do fim e não apagar o último elemento que foi inserido.',
+           'Porque n começa valendo N e vai diminuindo a cada inserção no início.'])
+      ],
+      visores: [visorDeque(ops)],
+      explica: tab,
+      lembrar: 'Próximo fim = (ini + n) % N. Inserir no início anda uma posição para trás. Retirar do fim só diminui n.',
+      modelo: 'A fila é circular: depois da última posição do vetor vem a posição 0. O fim não é guardado, ele é calculado com (ini + n) % N. Inserir no início anda com ini uma posição para trás; o + N evita o índice -1 quando ini é 0. Retirar do início avança ini; retirar do fim só diminui n.',
+      dados: { ops: ops, ini: res.ini, itens: res.itens }
+    };
+  }
+
+  /* ---------- 2. funcao misteriosa ---------- */
+  function ehFolha(n) { return !n.esq && !n.dir; }
+  function temUm(n) { return !n.esq !== !n.dir; }
+  var MIST = {
+    folhas: {
+      nome: 'Conta quantas folhas a árvore tem.', conta: ehFolha,
+      cod: ['int misterio (Arv* a) {', '   if (arv_vazia(a))', '      return 0;',
+        '   if (arv_vazia(a->esq) && arv_vazia(a->dir))', '      return 1;',
+        '   return misterio(a->esq) + misterio(a->dir);', '}'],
+      testa: 'if (arv_vazia(a->esq)', marca: 'return 1;',
+      sim: 'não tem filhos, então é folha. Retorna 1 sem chamar mais nada.',
+      nao: 'tem filho, então não é folha. Chama a função para a esquerda e depois para a direita.',
+      lembrar: 'Vazia vale 0, folha vale 1, e os outros nós só somam os dois lados.',
+      modelo: 'Se a árvore é vazia, devolve 0. Se o nó não tem nenhum filho, ele é folha e devolve 1. Nos outros casos, o próprio nó não conta: a função soma as folhas da subárvore esquerda com as da direita.'
+    },
+    um: {
+      nome: 'Conta quantos nós têm exatamente um filho.', conta: temUm,
+      cod: ['int misterio (Arv* a) {', '   int cont = 0;', '   if (arv_vazia(a))', '      return 0;',
+        '   if ((arv_vazia(a->esq) && !arv_vazia(a->dir)) ||', '       (!arv_vazia(a->esq) && arv_vazia(a->dir)))',
+        '      cont = 1;', '   return cont + misterio(a->esq) + misterio(a->dir);', '}'],
+      testa: 'if ((arv_vazia(a->esq)', marca: 'cont = 1;',
+      sim: 'tem só um filho, então cont = 1.',
+      nao: 'não tem exatamente um filho, então cont continua 0.',
+      lembrar: 'Cada chamada tem o seu próprio cont. No fim, soma: o nó + a esquerda + a direita.',
+      modelo: 'Se a árvore é vazia, devolve 0. O if testa se só um dos filhos existe; nesse caso cont vale 1. Cada chamada tem o próprio cont, e o resultado é o cont do nó mais o total da esquerda e o da direita.'
+    },
+    pares: {
+      nome: 'Conta quantos nós guardam um valor par.', conta: function (n) { return n.info % 2 === 0; },
+      cod: ['int misterio (Arv* a) {', '   int x = 0;', '   if (arv_vazia(a))', '      return 0;',
+        '   if (a->info % 2 == 0)', '      x = 1;', '   return x + misterio(a->esq) + misterio(a->dir);', '}'],
+      testa: 'a->info % 2', marca: 'x = 1;',
+      sim: 'é par, então x = 1.',
+      nao: 'é ímpar, então x continua 0.',
+      lembrar: 'Testa o próprio nó e soma com a esquerda e a direita. Assim passa por todos os nós.',
+      modelo: 'Se a árvore é vazia, devolve 0. Se o resto da divisão do valor por 2 é 0, o nó é par e x vale 1. A função soma o x do nó com o resultado da esquerda e o da direita, então passa por todos os nós.'
+    }
+  };
+  function visorConta(a, qual) {
+    var m = MIST[qual], cod = m.cod, lay = layout(a), q = [], pilha = [], selos = {}, feitos = {}, total;
+    var lVazia = L(cod, 'if (arv_vazia(a))'), lZero = L(cod, 'return 0;'), lTesta = L(cod, m.testa);
+    var lMarca = L(cod, m.marca), lSoma = L(cod, 'misterio(a->esq) + ');
+    function foto(linhas, nota, atual) {
+      var c = {}, k;
+      for (k in feitos) c[k] = 'feito';
+      if (atual) c[atual.id] = 'atual';
+      q.push({ l: linhas, nota: nota, fig: desenha(a, { lay: lay, classe: c, selo: selos }),
+        extra: tira('Pilha de chamadas (a última é a atual)', pilha) });
+    }
+    function f(x, pai, lado) {
+      if (!x) {
+        pilha.push('NULL');
+        foto([lVazia, lZero], 'O filho ' + lado + ' do ' + pai.info + ' é NULL. Essa chamada retorna <b>0</b>.', pai);
+        pilha.pop();
+        return 0;
+      }
+      pilha.push(x.info);
+      var ok = m.conta(x), t;
+      foto(ok ? [lTesta, lMarca] : [lTesta], 'Nó ' + x.info + ': ' + (ok ? m.sim : m.nao), x);
+      if (qual === 'folhas' && ok) {
+        t = 1;
+      } else {
+        var e = f(x.esq, x, 'esquerdo'), d = f(x.dir, x, 'direito'), c = ok ? 1 : 0;
+        t = (qual === 'folhas' ? 0 : c) + e + d;
+        selos[x.id] = '= ' + t; feitos[x.id] = true;
+        foto([lSoma], 'De volta ao ' + x.info + ': ' + (qual === 'folhas' ? '' : c + ' (dele) + ') + e + ' (esquerda) + ' + d +
+          ' (direita) = <b>' + t + '</b>. Esse é o retorno dessa chamada.', x);
+        preve(q, 'Quanto retorna a chamada do nó ' + x.info + '?', t, [t + 1, t > 0 ? t - 1 : t + 2]);
+      }
+      selos[x.id] = '= ' + t; feitos[x.id] = true;
+      pilha.pop();
+      return t;
+    }
+    total = f(a);
+    foto([lSoma], 'A primeira chamada terminou. Resultado: <b>' + total + '</b>.', a);
+    return { titulo: 'Execução da função', cod: cod, quadros: q, fim: String(total) };
+  }
+  function q2(r) {
+    var a, t, c, ok;
+    var qual = escolhe(r, ['folhas', 'um', 'pares']);
+    do {
+      a = arvoreSolta(r, sorteia(r, inteiro(r, 8, 9), 30), 4);
+      t = nos(a);
+      c = [t.filter(ehFolha).length, t.filter(temUm).length, t.filter(MIST.pares.conta).length,
+        t.filter(function (n) { return n.esq && n.dir; }).length];
+      ok = c[1] >= 1 && c[2] >= 1 && c[3] >= 1 &&
+        c.every(function (x, i) { return c.indexOf(x) === i; });
+    } while (!ok);
+    var m = MIST[qual], contados = t.filter(m.conta).map(function (n) { return n.info; });
+    var outras = ['folhas', 'um', 'pares'].filter(function (k) { return k !== qual; })
+      .map(function (k) { return MIST[k].nome; });
+    return {
+      tema: 'Função recursiva em árvore binária', variante: qual,
+      enunciado: codigo(m.cod) + '<p>A função é chamada com a raiz desta árvore:</p>' + desenha(a),
+      antes: [],
+      partes: [
+        num('Que valor misterio(a) retorna?', contados.length),
+        mc(r, 'O que essa função faz?', m.nome, outras.concat(['Conta quantos nós têm dois filhos.'])),
+        mc(r, 'O que acontece nesta árvore se apagarmos o teste if (arv_vazia(a)) return 0; ?',
+          'A recursão chega a um ponteiro NULL e tenta ler os campos dele: o programa quebra.',
+          ['Nada muda, porque a recursão já para sozinha quando chega nas folhas.',
+           'A função passa a contar também as subárvores vazias e devolve um valor maior que o certo.',
+           'A função volta para a raiz e fica repetindo a contagem sem parar.'])
+      ],
+      visores: [visorConta(a, qual)],
+      explica: '<p>Nós que somam 1: <b>' + contados.join(', ') + '</b>. Total: <b>' + contados.length + '</b>.</p>',
+      lembrar: m.lembrar,
+      modelo: m.modelo,
+      dados: { qual: qual, pre: pre(a), sim: sim(a), valor: contados.length }
+    };
+  }
+
+  /* ---------- 3. percursos ---------- */
+  function visorMontagem(a) {
+    var letras = 'abcdefghijk', nome = {}, i = 0, ordem = [], lay = layout(a), q = [], vis = {};
+    var cod = ['Arv* v = arv_criavazia();   // NULL'];
+    nos(a).forEach(function (n) { nome[n.id] = letras[i++]; });
+    (function anda(n) {
+      if (!n) return;
+      anda(n.esq); anda(n.dir);
+      ordem.push(n);
+      cod.push('Arv* ' + nome[n.id] + ' = arv_cria(' + n.info + ', ' +
+        (n.esq ? nome[n.esq.id] : 'v') + ', ' + (n.dir ? nome[n.dir.id] : 'v') + ');');
+    })(a);
+    function quem(f) { return f ? nome[f.id] + ' (' + f.info + ')' : 'vazia'; }
+    q.push({ l: [0], nota: '<code>v</code> é uma árvore vazia. Nenhum nó foi criado ainda.', fig: desenha(a, { lay: lay, visiveis: {} }), extra: '' });
+    ordem.forEach(function (n, k) {
+      vis[n.id] = true;
+      var c = {}, nomes = {};
+      c[n.id] = 'atual';
+      ordem.slice(0, k + 1).forEach(function (x) { nomes[x.id] = nome[x.id]; });
+      q.push({
+        l: [k + 1],
+        nota: 'Cria o nó <b>' + nome[n.id] + '</b> com valor ' + n.info + '. Esquerda: ' + quem(n.esq) + '. Direita: ' + quem(n.dir) + '.' +
+          (n === a ? ' É a raiz, então a árvore está pronta.' : ''),
+        fig: desenha(a, { lay: lay, visiveis: vis, classe: c, nome: nomes }), extra: ''
+      });
+      preve(q, cod[k + 1] + ' Quem fica à esquerda do ' + n.info + '?', quem(n.esq), [quem(n.dir)]);
+    });
+    return { titulo: 'Montar a árvore linha por linha', cod: cod, quadros: q, fim: pre(a).join(' ') };
+  }
+  function visorPercurso(a, cod, corpo) {
+    var lay = layout(a), q = [], pilha = [], saida = [], selos = {}, feitos = {}, entrou = {};
+    var lIf = L(cod, '   if ('), lPrint = L(cod, 'printf'), lFim = cod.length - 1;
+    function foto(linhas, nota, x) {
+      var c = {}, k;
+      for (k in feitos) c[k] = 'feito';
+      if (x) c[x.id] = 'atual';
+      q.push({ l: linhas, nota: nota, fig: desenha(a, { lay: lay, classe: c, selo: selos }),
+        extra: tira('Pilha de chamadas (a última é a atual)', pilha) + tira('Tela', saida) });
+    }
+    (function f(x, pai) {
+      pilha.push(x.info);
+      foto([lIf], 'Entra no <b>' + x.info + '</b>.' +
+        (ehFolha(x) ? ' Os dois filhos são NULL: essas chamadas não fazem nada.'
+          : !x.esq ? ' A esquerda é NULL: essa chamada não faz nada.'
+          : !x.dir ? ' A direita é NULL: essa chamada não faz nada.' : ''), x);
+      entrou[x.id] = true;
+      if (pai) preve(q, 'Em qual nó a função entra agora?', x.info, infos(nos(a).filter(function (n) { return !entrou[n.id]; }).slice(0, 3)));
+      corpo.forEach(function (passo) {
+        if (passo.indexOf('printf') === 0) {
+          saida.push(x.info);
+          selos[x.id] = saida.length; feitos[x.id] = true;
+          foto([lPrint], 'Chegou ao <code>printf</code> do nó ' + x.info + ': mostra <b>' + x.info + '</b>. O número ao lado do nó é a ordem de saída.', x);
+          if (!ehFolha(x) && corpo[0].indexOf('printf') < 0) {
+            preve(q, 'Qual valor aparece na tela agora?', x.info, infos(nos(a).filter(function (n) { return !feitos[n.id]; }).slice(0, 3)));
+          }
+        } else {
+          var filho = passo.indexOf('esq') >= 0 ? x.esq : x.dir;
+          if (filho) f(filho, x);
+        }
+      });
+      foto([lFim], 'Terminou o ' + x.info + (pai ? ' e volta para o ' + pai.info + '.' : '. O percurso acabou.'), x);
+      pilha.pop();
+    })(a, null);
+    return { titulo: 'Execução do percurso', cod: cod, quadros: q, fim: saida.join(' ') };
+  }
+  function q3(r) {
+    var a;
+    do { a = arvoreSolta(r, sorteia(r, 7, 30), 4); }
+    while (!a.esq || !a.dir || niveis(a) < 3);
+    var P = {
+      pre: { nome: 'Pré-ordem', f: pre, corpo: ['printf("%d ", a->info);', 'misterio(a->esq);', 'misterio(a->dir);'],
+        modelo: 'Pré-ordem: mostra a raiz e depois percorre a subárvore esquerda e a direita.' },
+      sim: { nome: 'Ordem simétrica', f: sim, corpo: ['misterio(a->esq);', 'printf("%d ", a->info);', 'misterio(a->dir);'],
+        modelo: 'Ordem simétrica: percorre toda a subárvore esquerda, mostra a raiz e depois percorre a direita. Só sai em ordem crescente se a árvore for uma ABB.' },
+      pos: { nome: 'Pós-ordem', f: pos, corpo: ['misterio(a->esq);', 'misterio(a->dir);', 'printf("%d ", a->info);'],
+        modelo: 'Pós-ordem: percorre a subárvore esquerda, depois a direita, e só então mostra a raiz. Por isso a raiz da árvore é a última a aparecer.' }
+    };
+    var qual = escolhe(r, ['pre', 'sim', 'pos']), p = P[qual];
+    var cod = ['void misterio (Arv* a) {', '   if (!arv_vazia(a)) {'].concat(
+      p.corpo.map(function (l) { return '      ' + l; }), ['   }', '}']);
+    return {
+      tema: 'Montagem e percurso de árvore binária', variante: qual,
+      enunciado: codigo(cod) +
+        '<p>Na <code>arv_cria(valor, esq, dir)</code>, o segundo parâmetro é a subárvore esquerda e o terceiro, a direita. O <code>main</code> monta a árvore abaixo e chama <code>misterio(a)</code>.</p>' +
+        '<p>Tente desenhar no papel primeiro. Depois, use o visualizador para conferir a montagem.</p>',
+      antes: [visorMontagem(a)],
+      partes: [
+        seq('O que misterio(a) mostra na tela? Toque na ordem.', cresc(pre(a)), p.f(a)),
+        mc(r, 'Qual é esse percurso?', p.nome,
+          ['Pré-ordem', 'Ordem simétrica', 'Pós-ordem'].filter(function (x) { return x !== p.nome; })
+            .concat(['Busca em largura'])),
+        mc(r, 'A arv_libera libera a esquerda, depois a direita, e só no fim faz free(a). Por quê?',
+          'Se fizer free(a) antes, depois vai ler a->esq e a->dir de memória já liberada.',
+          ['Porque o free só pode ser usado em nós que são filhos da esquerda.',
+           'Para liberar os valores em ordem crescente, como acontece em uma ABB.',
+           'Porque o free(a) já libera as subárvores, e as outras chamadas só conferem se sobrou algo.'])
+      ],
+      visores: [visorPercurso(a, cod, p.corpo)],
+      explica: '<p>Pré-ordem: ' + pre(a).join(' ') + '<br>Ordem simétrica: ' + sim(a).join(' ') +
+        '<br>Pós-ordem: ' + pos(a).join(' ') + '</p>',
+      lembrar: 'Olhe onde está o printf: antes das chamadas é pré, no meio é simétrica, depois é pós.',
+      modelo: p.modelo + ' Cada chamada só termina depois que as chamadas que ela fez terminam. Quando chega em árvore vazia, não faz nada e volta.',
+      dados: { qual: qual, pre: pre(a), sim: sim(a), saida: p.f(a) }
+    };
+  }
+
+  /* ---------- 4. remocao em ABB ---------- */
+  var COD4I = [
+    'Arv* abb_insere (Arv* a, int v) {',
+    '   if (a == NULL) {',
+    '      a = (Arv*) malloc(sizeof(Arv));',
+    '      a->info = v;',
+    '      a->esq = a->dir = NULL;',
+    '   }',
+    '   else if (v < a->info)',
+    '      a->esq = abb_insere(a->esq, v);',
+    '   else',
+    '      a->dir = abb_insere(a->dir, v);',
+    '   return a;',
+    '}'
+  ];
+  var COD4R = [
+    'Arv* abb_retira (Arv* r, int v) {',
+    '   if (r == NULL) return NULL;',
+    '   else if (r->info > v)',
+    '      r->esq = abb_retira(r->esq, v);',
+    '   else if (r->info < v)',
+    '      r->dir = abb_retira(r->dir, v);',
+    '   else {',
+    '      if (r->esq == NULL && r->dir == NULL) {',
+    '         free(r);',
+    '         r = NULL;',
+    '      }',
+    '      else if (r->esq == NULL) {',
+    '         Arv* t = r;',
+    '         r = r->dir;',
+    '         free(t);',
+    '      }',
+    '      else if (r->dir == NULL) {',
+    '         Arv* t = r;',
+    '         r = r->esq;',
+    '         free(t);',
+    '      }',
+    '      else {',
+    '         Arv* f = r->esq;',
+    '         while (f->dir != NULL)',
+    '            f = f->dir;',
+    '         r->info = f->info;',
+    '         f->info = v;',
+    '         r->esq = abb_retira(r->esq, v);',
+    '      }',
+    '   }',
+    '   return r;',
+    '}'
+  ];
+  function visorInsercao(vals, a) {
+    var lay = layout(a), vis = {}, q = [];
+    vals.forEach(function (v) {
+      var x = a, txt = [], trilha = [], linhas = [], lado = '';
+      while (x.info !== v) {
+        trilha.push(x.id);
+        if (v < x.info) {
+          txt.push(v + ' < ' + x.info + ': esquerda'); lado = 'à esquerda do ' + x.info;
+          linhas.push(L(COD4I, 'v < a->info'), L(COD4I, 'a->esq = abb_insere'));
+          x = x.esq;
+        } else {
+          txt.push(v + ' ≥ ' + x.info + ': direita'); lado = 'à direita do ' + x.info;
+          linhas.push(L(COD4I, 'a->dir = abb_insere'));
+          x = x.dir;
+        }
+      }
+      vis[x.id] = true;
+      var c = mapa(trilha, 'trilha');
+      c[x.id] = 'atual';
+      q.push({
+        l: linhas.concat([L(COD4I, 'a == NULL'), L(COD4I, 'malloc'), L(COD4I, 'a->info = v')]),
+        nota: '<b>Insere ' + v + '.</b> ' + (txt.length ? esc(txt.join('; ')) + '. Achou NULL e entra ' + lado + '.'
+          : 'A árvore está vazia, então ele vira a raiz.'),
+        fig: desenha(a, { lay: lay, visiveis: vis, classe: c }), extra: ''
+      });
+      if (lado) {
+        preve(q, 'Onde o ' + v + ' vai entrar?', lado,
+          [lado.indexOf('esquerda') >= 0 ? lado.replace('esquerda', 'direita') : lado.replace('direita', 'esquerda'),
+           (v < a.info ? 'à direita do ' : 'à esquerda do ') + a.info]);
+      }
+    });
+    return { titulo: 'Montar a ABB, uma inserção por vez', cod: COD4I, quadros: q, fim: pre(a).join(' ') };
+  }
+  function visorRemocao(orig, v) {
+    var t = clona(orig), lay = layout(t), q = [], C = COD4R, raiz = t;
+    function foto(linhas, nota, o) {
+      o = o || {};
+      var nome = {}, c = {};
+      if (o.r) { c[o.r.id] = 'atual'; nome[o.r.id] = 'r'; }
+      if (o.f) { c[o.f.id] = 'trilha'; nome[o.f.id] = 'f'; }
+      q.push({ l: linhas, nota: nota, extra: '',
+        fig: desenha(raiz, { lay: o.novo ? null : lay, classe: c, nome: nome }) });
+    }
+    var CASOS = ['Caso 1: folha', 'Caso 2: um filho', 'Caso 3: dois filhos'];
+    function caso(n) { preveFixa(q, 'A função achou o ' + v + '. Qual caso é esse?', CASOS, CASOS[n - 1]); }
+    function rem(x) {
+      if (x.info > v) {
+        foto([L(C, 'r->info > v'), L(C, 'r->esq = abb_retira', 1)], x.info + ' &gt; ' + v + ': procura na esquerda.', { r: x });
+        x.esq = rem(x.esq);
+      } else if (x.info < v) {
+        foto([L(C, 'r->info < v'), L(C, 'r->dir = abb_retira')], x.info + ' &lt; ' + v + ': procura na direita.', { r: x });
+        x.dir = rem(x.dir);
+      } else if (!x.esq && !x.dir) {
+        foto([L(C, 'r->esq == NULL && r->dir'), L(C, 'free(r)'), L(C, 'r = NULL;')],
+          'Achou o ' + v + '. Ele é folha: <b>caso 1</b>. Faz free e devolve NULL para o pai.', { r: x });
+        caso(1);
+        x = null;
+      } else if (!x.esq) {
+        foto([L(C, 'else if (r->esq == NULL)'), L(C, 'r = r->dir;')],
+          'Achou o ' + v + '. Ele só tem filho à direita: <b>caso 2</b>. O ' + x.dir.info + ' fica no lugar dele.', { r: x });
+        caso(2);
+        x = x.dir;
+      } else if (!x.dir) {
+        foto([L(C, 'else if (r->dir == NULL)'), L(C, 'r = r->esq;')],
+          'Achou o ' + v + '. Ele só tem filho à esquerda: <b>caso 2</b>. O ' + x.esq.info + ' fica no lugar dele.', { r: x });
+        caso(2);
+        x = x.esq;
+      } else {
+        var f = x.esq;
+        foto([L(C, 'else {', 2)], 'Achou o ' + v + '. Ele tem dois filhos: <b>caso 3</b>.', { r: x });
+        caso(3);
+        foto([L(C, 'Arv* f = r->esq')], 'f começa no filho esquerdo: <b>' + f.info + '</b>. É o único passo para a esquerda.', { r: x, f: f });
+        preve(q, 'Qual valor vai subir para o lugar do ' + v + '?', extDireita(x.esq), [extEsquerda(x.dir), x.esq.info]);
+        while (f.dir) {
+          f = f.dir;
+          foto([L(C, 'while (f->dir'), L(C, 'f = f->dir;')], 'Ainda havia nó à direita, então f vai para o <b>' + f.info + '</b>.', { r: x, f: f });
+        }
+        foto([L(C, 'while (f->dir')], 'Agora f->dir é NULL e o while para. O <b>' + f.info + '</b> é o maior valor da subárvore esquerda.', { r: x, f: f });
+        x.info = f.info;
+        foto([L(C, 'r->info = f->info')], 'r->info recebe <b>' + f.info + '</b>. Por enquanto, o ' + f.info + ' aparece duas vezes.', { r: x, f: f });
+        f.info = v;
+        foto([L(C, 'f->info = v')], 'f->info recebe <b>' + v + '</b>. Agora, quem precisa sair é o nó f, que não tem filho à direita.', { r: x, f: f });
+        foto([L(C, 'r->esq = abb_retira', 2)], 'Chama <code>abb_retira(r->esq, ' + v + ')</code> para tirar o ' + v + ' da subárvore esquerda.', { r: x });
+        x.esq = rem(x.esq);
+      }
+      return x;
+    }
+    raiz = rem(t);
+    foto([L(C, 'return r;')], 'As chamadas retornam e religam os ponteiros. Esta é a árvore final. Em pré-ordem: <b>' +
+      pre(raiz).join(' ') + '</b>.', { novo: true });
+    return { titulo: 'Execução da remoção', cod: C, quadros: q, fim: pre(raiz).join(' ') };
+  }
+  function q4(r) {
+    var vals, a, alvo, pred, cand;
+    do {
+      vals = sorteia(r, 8, 40);
+      a = montaABB(vals);
+      cand = nos(a).filter(function (n) { return n.esq && n.dir && n.esq.dir; });
+    } while (niveis(a) > 5 || cand.length === 0);
+    var n = escolhe(r, cand), f = n.esq;
+    while (f.dir) f = f.dir;
+    alvo = n.info; pred = f.info;
+    var depois = retira(clona(a), alvo);
+    return {
+      tema: 'Remoção em árvore binária de busca', variante: 'abb',
+      enunciado: codigo(COD4R) + '<p>Uma ABB vazia recebe, com <code>abb_insere</code>, nesta ordem: <b>' + vals.join(', ') +
+        '</b>. Use o visualizador para montar a árvore.</p>',
+      antes: [visorInsercao(vals, a)],
+      depoisAntes: '<p>Com a árvore pronta, o <code>main</code> executa: <code>a = abb_retira(a, ' + alvo + ');</code></p>',
+      partes: [
+        num('Que valor fica no lugar do ' + alvo + '?', pred),
+        seq('Como fica a árvore em pré-ordem depois da remoção? Toque na ordem (sobra um valor).', cresc(vals), pre(depois),
+          function (resp) {
+            if (!resp.length) return '';
+            var m = montaABB(resp.map(Number)), s = {};
+            nos(m).forEach(function (x) { s[x.id] = resp.indexOf(String(x.info)) + 1; });
+            return desenha(m, { selo: s }) +
+              '<p>Esta é a ABB formada pelos valores que você tocou, com a ordem dos toques. Confira se ela segue raiz, esquerda, direita.</p>';
+          }),
+        mc(r, 'A última chamada, abb_retira(r->esq, v), nunca cai de novo no caso de dois filhos. Por quê?',
+          'Porque v foi para o nó mais à direita da subárvore esquerda, que não tem filho à direita.',
+          ['Porque v foi para um nó que sempre é folha, então basta fazer o free dele.',
+           'Porque v foi para o nó de menor valor da subárvore esquerda, que não tem filho à esquerda.',
+           'Porque o while já removeu o nó f, então a chamada só confere se v ainda existe.'])
+      ],
+      visores: [visorRemocao(a, alvo)],
+      explica: '<p>O ' + alvo + ' tem dois filhos, então o ' + pred + ' (maior valor da esquerda) sobe. Antes, em pré-ordem: ' +
+        pre(a).join(' ') + '. Depois: ' + pre(depois).join(' ') + '.</p>',
+      lembrar: 'Dois filhos: uma vez para a esquerda, depois tudo para a direita. Esse valor sobe.',
+      modelo: 'Como o nó tem dois filhos, o código procura o antecessor: o maior valor da subárvore esquerda. Esse valor sobe e a árvore continua sendo uma ABB, porque ele é maior que o resto da esquerda e menor que toda a direita. Depois, o valor removido está em um nó sem filho à direita, que é retirado pelo caso 1 ou 2.',
+      dados: { vals: vals, alvo: alvo, pred: pred, pre: pre(depois) }
+    };
+  }
+
+  /* ---------- 5. ehABB ---------- */
+  var COD5 = [
+    'int extDireita (Arv* a) {',
+    '   while (a->dir != NULL)',
+    '      a = a->dir;',
+    '   return a->info;',
+    '}',
+    'int extEsquerda (Arv* a) {',
+    '   while (a->esq != NULL)',
+    '      a = a->esq;',
+    '   return a->info;',
+    '}',
+    'bool ehABB (Arv* a) {',
+    '   if (a == NULL) return true;',
+    '   printf("Analisando raiz %d\\n", a->info);',
+    '   if (a->esq != NULL && a->info <= extDireita(a->esq))',
+    '      return false;',
+    '   if (a->dir != NULL && a->info >= extEsquerda(a->dir))',
+    '      return false;',
+    '   return ehABB(a->esq) && ehABB(a->dir);',
+    '}'
+  ];
+  function extDireita(a) { while (a.dir) a = a.dir; return a.info; }
+  function extEsquerda(a) { while (a.esq) a = a.esq; return a.info; }
+  function rodaEhABB(a) {
+    var raizes = [], passos = [], motivo = 'true';
+    function f(x) {
+      if (!x) return true;
+      raizes.push(x.info);
+      var t = 'Raiz ' + x.info + ': ';
+      if (x.esq) {
+        var d = extDireita(x.esq);
+        t += 'extDireita = ' + d + (x.info <= d ? ', falhou' : ', ok') + '. ';
+        if (x.info <= d) { passos.push(t); motivo = 'esq'; return false; }
+      }
+      if (x.dir) {
+        var e = extEsquerda(x.dir);
+        t += 'extEsquerda = ' + e + (x.info >= e ? ', falhou' : ', ok') + '. ';
+        if (x.info >= e) { passos.push(t); motivo = 'dir'; return false; }
+      }
+      if (!x.esq && !x.dir) t += 'folha, nada para comparar.';
+      passos.push(t);
+      return f(x.esq) && f(x.dir);
+    }
+    var ret = f(a);
+    return { ret: ret, raizes: raizes, passos: passos, motivo: motivo };
+  }
+  function visorEhABB(a) {
+    var lay = layout(a), q = [], saida = [], selos = {}, feitos = {}, C = COD5;
+    function foto(linhas, nota, x, trilha, nome) {
+      var c = {}, nomes = {}, k;
+      for (k in feitos) c[k] = 'feito';
+      (trilha || []).forEach(function (n) { c[n.id] = 'trilha'; });
+      if (trilha) nomes[trilha[trilha.length - 1].id] = nome;
+      if (x) c[x.id] = 'atual';
+      q.push({ l: linhas, nota: nota, fig: desenha(a, { lay: lay, classe: c, selo: selos, nome: nomes }),
+        extra: tira('Raízes mostradas na tela', saida) });
+    }
+    function caminho(x, lado) {
+      var v = [x];
+      while (x[lado]) { x = x[lado]; v.push(x); }
+      return v;
+    }
+    function f(x) {
+      if (!x) return true;
+      saida.push(x.info);
+      selos[x.id] = saida.length;
+      foto([L(C, 'printf')], 'Mostra "Analisando raiz <b>' + x.info + '</b>".' +
+        (ehFolha(x) ? ' É folha: passa nos dois testes, e as duas chamadas com NULL retornam true.'
+          : !x.esq ? ' Não tem filho à esquerda: pula o primeiro teste.'
+          : !x.dir ? ' Não tem filho à direita: vai pular o segundo teste.' : ''), x);
+      var t, ult, falhou;
+      if (x.esq) {
+        t = caminho(x.esq, 'dir'); ult = t[t.length - 1].info; falhou = x.info <= ult;
+        foto([L(C, 'while (a->dir'), L(C, 'extDireita(a->esq)')].concat(falhou ? [L(C, 'return false', 1)] : []),
+          'extDireita: ' + t.map(function (n) { return n.info; }).join(' → ') + '. ' + x.info + ' &lt;= ' + ult + '? ' +
+          (falhou ? '<b>Sim, retorna false.</b>' : 'Não, então continua.'), x, t, 'extDireita');
+        preveFixa(q, 'Raiz ' + x.info + ', subárvore esquerda: o teste retorna false?', ['Sim', 'Não'], falhou ? 'Sim' : 'Não');
+        if (falhou) return false;
+      }
+      if (x.dir) {
+        t = caminho(x.dir, 'esq'); ult = t[t.length - 1].info; falhou = x.info >= ult;
+        foto([L(C, 'while (a->esq'), L(C, 'extEsquerda(a->dir)')].concat(falhou ? [L(C, 'return false', 2)] : []),
+          'extEsquerda: ' + t.map(function (n) { return n.info; }).join(' → ') + '. ' + x.info + ' &gt;= ' + ult + '? ' +
+          (falhou ? '<b>Sim, retorna false.</b>' : 'Não, então continua.'), x, t, 'extEsquerda');
+        preveFixa(q, 'Raiz ' + x.info + ', subárvore direita: o teste retorna false?', ['Sim', 'Não'], falhou ? 'Sim' : 'Não');
+        if (falhou) return false;
+      }
+      feitos[x.id] = true;
+      return f(x.esq) && f(x.dir);
+    }
+    var ret = f(a);
+    foto([L(C, 'return ehABB')], ret ? 'Todas as raízes passaram. A função retorna <b>true</b>.'
+      : 'Uma chamada retornou false. Por causa do &amp;&amp;, as chamadas que faltavam não acontecem. A função retorna <b>false</b>.', null);
+    return { titulo: 'Execução da ehABB', cod: C, quadros: q, fim: saida.join(' ') + ' ' + ret };
+  }
+  function filhosOk(a) {
+    return nos(a).every(function (n) {
+      return (!n.esq || n.esq.info < n.info) && (!n.dir || n.dir.info > n.info);
+    });
+  }
+  function q5(r) {
+    var valida = r() < 0.35, a, res, ok;
+    do {
+      var vals = sorteia(r, 7, 40);
+      a = montaABB(vals);
+      ok = niveis(a) <= 5 && niveis(a) >= 3 && a.esq !== null && a.dir !== null;
+      if (ok && !valida) {
+        var alvo = escolhe(r, nos(a)), novo = inteiro(r, 1, 40);
+        ok = vals.indexOf(novo) < 0;
+        alvo.info = novo;
+        ok = ok && filhosOk(a);
+      }
+      res = rodaEhABB(a);
+      ok = ok && res.ret === valida && res.raizes.length >= 2;
+    } while (!ok);
+    var R = {
+      'true': 'Retorna true.',
+      esq: 'Retorna false, no teste que usa extDireita(a->esq).',
+      dir: 'Retorna false, no teste que usa extEsquerda(a->dir).'
+    };
+    var erradas = Object.keys(R).filter(function (k) { return k !== res.motivo; })
+      .map(function (k) { return R[k]; }).concat(['Não retorna: lê um ponteiro NULL e quebra.']);
+    return {
+      tema: 'Verificar se a árvore é uma ABB', variante: String(valida),
+      enunciado: codigo(COD5) + '<p>A função <code>ehABB</code> recebe a raiz desta árvore:</p>' + desenha(a),
+      antes: [],
+      partes: [
+        seq('Quais raízes aparecem em "Analisando raiz"? Toque na ordem. Pode sobrar valor.', cresc(pre(a)), res.raizes, espelhoArvore(a)),
+        mc(r, 'Qual é o resultado da chamada?', R[res.motivo], erradas),
+        mc(r, 'Por que comparar com extDireita(a->esq), e não só com a->esq->info?',
+          'Porque o maior valor da esquerda pode estar mais abaixo que o filho direto.',
+          ['Porque a->esq pode ser NULL, e a extDireita testa isso antes de acessar o campo info.',
+           'Porque a extDireita devolve o menor valor da esquerda, que precisa ser menor que a raiz.',
+           'Porque a->esq->info sempre é igual à raiz quando a árvore tem valores repetidos.'])
+      ],
+      visores: [visorEhABB(a)],
+      explica: '<p>' + res.passos.map(esc).join('<br>') + '</p><p>Resultado: <b>' + esc(R[res.motivo]) + '</b></p>',
+      lembrar: 'Maior da esquerda < raiz < menor da direita, em todos os nós.',
+      modelo: 'Para cada nó, a função compara a raiz com o maior valor da esquerda (o extremo direito) e com o menor da direita (o extremo esquerdo). Se os dois testes passam, repete nas duas subárvores. Não basta olhar os filhos diretos, porque um valor mais abaixo também pode quebrar a regra da ABB. Por causa do &&, se a esquerda der false, a direita nem é chamada.',
+      dados: { pre: pre(a), sim: sim(a), raizes: res.raizes, ret: res.ret }
+    };
+  }
+
+  /* ---------- 6. buscas em grafos ---------- */
+  var COD6P = [
+    'void visitarSubGrafoEmProfundidade(Grafo* g, int vertice) {',
+    '   printf("CINZA %d\\n", vertice);',
+    '   g->visitados[vertice] = true;',
+    '   ListaAdj* adj = adjacentes(g, vertice);',
+    '   for (int i = 0; i < adj->tamanho; i++)',
+    '      if (!g->visitados[adj->itens[i]])',
+    '         visitarSubGrafoEmProfundidade(g, adj->itens[i]);',
+    '   printf("PRETO %d\\n", vertice);',
+    '}',
+    'void visitarEmProfundidade(Grafo* g) {',
+    '   for (int i = 0; i < g->tamanho; i++)',
+    '      g->visitados[i] = false;',
+    '   for (int i = 0; i < g->tamanho; i++)',
+    '      if (!g->visitados[i])',
+    '         visitarSubGrafoEmProfundidade(g, i);',
+    '}'
+  ];
+  var COD6L = [
+    'void visitarSubGrafoEmLargura(Grafo* g, int vertice) {',
+    '   g->visitados[vertice] = true;',
+    '   Fila* f = criar();',
+    '   enqueue(f, vertice);',
+    '   printf("VISITANDO %d\\n", vertice);',
+    '   while (!vazia(f)) {',
+    '      int u = dequeue(f);',
+    '      ListaAdj* adj = adjacentes(g, u);',
+    '      for (int i = 0; i < adj->tamanho; i++)',
+    '         if (!g->visitados[adj->itens[i]]) {',
+    '            g->visitados[adj->itens[i]] = true;',
+    '            printf("VISITANDO %d\\n", adj->itens[i]);',
+    '            enqueue(f, adj->itens[i]);',
+    '         }',
+    '   }',
+    '}',
+    '/* visitarEmLargura tem os mesmos dois for,',
+    '   mas chama visitarSubGrafoEmLargura */'
+  ];
+  var VS = [0, 1, 2, 3, 4, 5];
+  function adj(m, v) {
+    var l = [];
+    for (var j = 0; j < m.length; j++) if (m[v][j]) l.push(j);
+    return l;
+  }
+  function profundidade(m) {
+    var vis = m.map(function () { return false; }), cinza = [], preto = [], log = [], inicios = [];
+    function visita(v) {
+      vis[v] = true; cinza.push(v); log.push('CINZA ' + v);
+      adj(m, v).forEach(function (u) { if (!vis[u]) visita(u); });
+      preto.push(v); log.push('PRETO ' + v);
+    }
+    for (var i = 0; i < m.length; i++) if (!vis[i]) { inicios.push(i); visita(i); }
+    return { cinza: cinza, preto: preto, log: log, inicios: inicios };
+  }
+  function largura(m) {
+    var vis = m.map(function () { return false; }), ordem = [], log = [];
+    for (var i = 0; i < m.length; i++) {
+      if (vis[i]) continue;
+      vis[i] = true; ordem.push(i);
+      var f = [i];
+      while (f.length) {
+        var u = f.shift();
+        adj(m, u).forEach(function (w) {
+          if (!vis[w]) { vis[w] = true; ordem.push(w); f.push(w); }
+        });
+        log.push('Sai ' + u + '. Fila: ' + (f.length ? f.join(' ') : 'vazia'));
+      }
+    }
+    return { ordem: ordem, log: log };
+  }
+  var PG = VS.map(function (i) {
+    var t = (-90 + i * 60) * Math.PI / 180;
+    /* sx, sy: lugar do numero de ordem, para fora do grafo, longe das pontas das setas */
+    return { x: 180 + 128 * Math.cos(t), y: 160 + 108 * Math.sin(t),
+      sx: 180 + 163 * Math.cos(t), sy: 160 + 143 * Math.sin(t) };
+  });
+  function seta(p, q, classe) {
+    var dx = q.x - p.x, dy = q.y - p.y, d = Math.sqrt(dx * dx + dy * dy);
+    var cx = (p.x + q.x) / 2 - dy / d * 18, cy = (p.y + q.y) / 2 + dx / d * 18;
+    var ux = q.x - cx, uy = q.y - cy, ul = Math.sqrt(ux * ux + uy * uy);
+    ux /= ul; uy /= ul;
+    var ex = q.x - ux * 22, ey = q.y - uy * 22, bx = ex - ux * 11, by = ey - uy * 11;
+    return '<path class="lig ' + classe + '" d="M' + arr(p.x) + ' ' + arr(p.y) + ' Q' + arr(cx) + ' ' + arr(cy) + ' ' + arr(bx) + ' ' + arr(by) + '"/>' +
+      '<polygon class="ponta ' + classe + '" points="' + arr(ex) + ',' + arr(ey) + ' ' + arr(bx - uy * 6) + ',' + arr(by + ux * 6) + ' ' +
+      arr(bx + uy * 6) + ',' + arr(by - ux * 6) + '"/>';
+  }
+  /* o: classe{v}, selo{v}, linha (destaca as arestas que saem desse vertice) */
+  function desenhaDirigido(m, o) {
+    o = o || {};
+    var fracas = '', fortes = '', bolas = '', desc = [];
+    VS.forEach(function (i) {
+      adj(m, i).forEach(function (j) {
+        desc.push(i + ' para ' + j);
+        if (o.linha === i || o.chega === j || (o.aresta && o.aresta[0] === i && o.aresta[1] === j)) fortes += seta(PG[i], PG[j], 'forte');
+        else fracas += seta(PG[i], PG[j], '');
+      });
+    });
+    VS.forEach(function (i) {
+      bolas += bola(PG[i].x, PG[i].y, 20, i, o.classe && o.classe[i]);
+    });
+    VS.forEach(function (i) {
+      if (o.selo && o.selo[i] !== undefined) bolas += selo(PG[i].sx, PG[i].sy, o.selo[i]);
+    });
+    if (o.toca) VS.forEach(function (i) { bolas += alvo(PG[i].x, PG[i].y, i); });
+    return svg(320,'Grafo direcionado com as arestas ' + desc.join(', '), fracas + fortes + bolas);
+  }
+  function espelhoGrafo(m) {
+    return function (resp) {
+      var s = {}, c = {};
+      resp.forEach(function (v, i) { s[v] = i + 1; c[v] = 'feito'; });
+      return desenhaDirigido(m, { selo: s, classe: c, toca: true });
+    };
+  }
+  function visorProfundidade(m) {
+    var q = [], C = COD6P, vis = {}, cor = {}, pilha = [], cinza = [], preto = [], selos = {};
+    function foto(linhas, nota, v) {
+      var c = {}, k;
+      for (k in cor) c[k] = cor[k];
+      q.push({ l: linhas, nota: nota, fig: desenhaDirigido(m, { classe: c, selo: selos, linha: v }),
+        extra: tira('Pilha de chamadas (a última é a atual)', pilha) + tira('CINZA (pré-ordem)', cinza) + tira('PRETO (pós-ordem)', preto) });
+    }
+    function f(v, pai) {
+      vis[v] = true; cor[v] = 'cinza'; pilha.push(v); cinza.push(v); selos[v] = cinza.length;
+      var l = adj(m, v);
+      foto([L(C, 'CINZA'), L(C, 'visitados[vertice] = true'), L(C, 'ListaAdj* adj')],
+        'Entra no <b>' + v + '</b>: CINZA. ' + (l.length ? 'Adjacentes: ' + l.join(', ') + '.' : 'Ele não tem adjacentes.'), v);
+      l.forEach(function (u) {
+        if (vis[u]) {
+          foto([L(C, 'if (!g->visitados[adj')], 'No ' + v + ': o adjacente ' + u + ' já foi visitado, então não entra nele.', v);
+          preveFixa(q, 'No ' + v + ', o próximo adjacente é o ' + u + '. A busca entra nele?', ['Sim', 'Não'], 'Não');
+        } else {
+          foto([L(C, 'if (!g->visitados[adj'), L(C, 'visitarSubGrafoEmProfundidade(g, adj')],
+            'No ' + v + ': o adjacente <b>' + u + '</b> não foi visitado. Entra nele agora e deixa o resto para depois.', v);
+          preveFixa(q, 'No ' + v + ', o próximo adjacente é o ' + u + '. A busca entra nele?', ['Sim', 'Não'], 'Sim');
+          f(u, v);
+        }
+      });
+      cor[v] = 'preto'; preto.push(v);
+      foto([L(C, 'PRETO')], 'Não falta nenhum adjacente do <b>' + v + '</b>: PRETO. ' +
+        (pai === null ? 'A chamada que começou no ' + v + ' acabou.' : 'Volta para o ' + pai + '.'), v);
+      pilha.pop();
+    }
+    VS.forEach(function (i) {
+      if (vis[i]) return;
+      foto([L(C, 'if (!g->visitados[i])'), L(C, 'visitarSubGrafoEmProfundidade(g, i)')],
+        'No segundo for, i = ' + i + ': o vértice <b>' + i + '</b> ' +
+        (i === 0 ? 'não foi visitado. Começa por ele.' : 'ainda não foi alcançado. Começa outra busca nele.'));
+      f(i, null);
+    });
+    return { titulo: 'Busca em profundidade', cod: C, quadros: q, fim: cinza.join(' ') + ' | ' + preto.join(' ') };
+  }
+  function visorLargura(m) {
+    var q = [], C = COD6L, vis = {}, cor = {}, fila = [], ordem = [], selos = {};
+    function foto(linhas, nota, v) {
+      var c = {}, k;
+      for (k in cor) c[k] = cor[k];
+      if (v !== undefined) c[v] = 'atual';
+      q.push({ l: linhas, nota: nota, fig: desenhaDirigido(m, { classe: c, selo: selos, linha: v }),
+        extra: tira('Fila: sai pela esquerda, entra pela direita', fila) + tira('VISITANDO', ordem) });
+    }
+    function entra(v) { vis[v] = true; cor[v] = 'feito'; ordem.push(v); selos[v] = ordem.length; fila.push(v); }
+    VS.forEach(function (i) {
+      if (vis[i]) return;
+      entra(i);
+      foto([L(C, 'visitados[vertice] = true'), L(C, 'enqueue(f, vertice)'), L(C, 'printf("VISITANDO', 1)],
+        (i === 0 ? 'Começa pelo <b>0</b>' : 'O vértice <b>' + i + '</b> não foi alcançado. Começa outra busca nele') +
+        ': marca como visitado, mostra e coloca na fila.');
+      while (fila.length) {
+        var u = fila.shift(), l = adj(m, u);
+        foto([L(C, 'dequeue'), L(C, 'ListaAdj* adj')], 'Tira o <b>' + u + '</b> da fila. ' +
+          (l.length ? 'Adjacentes: ' + l.join(', ') + '.' : 'Ele não tem adjacentes.'), u);
+        preve(q, 'Qual vértice sai da fila agora?', u, fila);
+        l.forEach(function (w) {
+          if (vis[w]) {
+            foto([L(C, 'if (!g->visitados')], 'No ' + u + ': o adjacente ' + w + ' já foi visitado, então não entra na fila.', u);
+            preveFixa(q, 'No ' + u + ', o próximo adjacente é o ' + w + '. Ele entra na fila?', ['Sim', 'Não'], 'Não');
+          } else {
+            entra(w);
+            foto([L(C, 'visitados[adj->itens[i]] = true'), L(C, 'printf("VISITANDO', 2), L(C, 'enqueue(f, adj')],
+              'No ' + u + ': o adjacente <b>' + w + '</b> não foi visitado. Marca, mostra e coloca no fim da fila.', u);
+            preveFixa(q, 'No ' + u + ', o próximo adjacente é o ' + w + '. Ele entra na fila?', ['Sim', 'Não'], 'Sim');
+          }
+        });
+      }
+    });
+    foto([L(C, 'while (!vazia')], 'A fila está vazia e todos os vértices foram visitados. Fim.');
+    return { titulo: 'Busca em largura', cod: C, quadros: q, fim: ordem.join(' ') };
+  }
+  function q6(r) {
+    var m, p, l, ok, V = 6, querSolto = r() < 0.6;
+    do {
+      var arestas = 0;
+      m = [];
+      for (var i = 0; i < V; i++) {
+        m.push([]);
+        for (var j = 0; j < V; j++) {
+          var x = i !== j && r() < 0.28 ? 1 : 0;
+          m[i].push(x); arestas += x;
+        }
+      }
+      p = profundidade(m); l = largura(m);
+      ok = arestas >= 7 && arestas <= 10 && adj(m, 0).length >= 2 &&
+        p.inicios.length === (querSolto ? 2 : 1) &&
+        p.cinza.join() !== l.ordem.join() && p.cinza.join() !== p.preto.join();
+      if (ok && querSolto) ok = p.cinza.indexOf(p.inicios[1]) >= 4;
+    } while (!ok);
+    var usaPreto = r() < 0.5;
+    var conceito = r() < 0.5
+      ? mc(r, 'Na largura, visitados[] vira true quando o vértice entra na fila, e não quando sai. Por quê?',
+        'Para o mesmo vértice não entrar na fila duas vezes, por dois vizinhos diferentes.',
+        ['Para a fila devolver sempre primeiro os vértices que têm o menor número.',
+         'Para o vértice só ser mostrado depois que todos os seus adjacentes forem visitados.',
+         'Porque o dequeue só consegue remover da fila vértices que já foram visitados.'])
+      : mc(r, 'Para que serve o segundo for da visitarEmProfundidade?',
+        'Para começar outra busca nos vértices que ainda não foram alcançados.',
+        ['Para visitar cada vértice duas vezes, uma em pré-ordem e outra em pós-ordem.',
+         'Para zerar o vetor visitados entre uma chamada recursiva e outra.',
+         'Para percorrer os adjacentes do vértice atual em ordem crescente.']);
+    return {
+      tema: 'Busca em profundidade e em largura', variante: 'grafo',
+      enunciado: codigo(COD6P.concat(COD6L)) +
+        '<p>O grafo é direcionado. Na matriz de adjacência, a linha é a origem e a coluna é o destino. A função <code>adjacentes</code> percorre a linha da coluna 0 até a 5.</p>',
+      matriz: m,
+      antes: [],
+      partes: [
+        seq('Na visitarEmProfundidade(g), em que ordem aparecem os vértices ' +
+          (usaPreto ? 'PRETO (pós-ordem)' : 'CINZA (pré-ordem)') + '? Toque na ordem.', VS, usaPreto ? p.preto : p.cinza, espelhoGrafo(m)),
+        seq('Na visitarEmLargura(g), em que ordem os vértices são visitados? Toque na ordem.', VS, l.ordem, espelhoGrafo(m)),
+        conceito
+      ],
+      visores: [visorProfundidade(m), visorLargura(m)],
+      explica: '<p>Adjacentes: ' + VS.map(function (v) {
+        var x = adj(m, v); return v + ' → ' + (x.length ? x.join(', ') : 'nenhum');
+      }).join('; ') + '.</p><p><b>Profundidade:</b> ' + p.log.join(', ') + '.</p><p><b>Largura:</b> ' +
+        l.ordem.join(' ') + '<br>' + l.log.join('<br>') + '</p>',
+      lembrar: 'Profundidade usa recursão e vai o mais fundo que der. Largura usa fila e visita todos os vizinhos primeiro.',
+      modelo: 'A profundidade usa recursão: visita um vértice, entra no primeiro adjacente ainda não visitado e só volta quando não há mais para onde ir. CINZA sai na chegada (pré-ordem) e PRETO quando todos os adjacentes terminaram (pós-ordem). A largura usa uma fila: visita todos os adjacentes de um vértice antes de passar para os próximos. O vetor visitados evita repetir vértices e entrar em ciclo.',
+      dados: { m: m, cinza: p.cinza, preto: p.preto, largura: l.ordem }
+    };
+  }
+
+  /* ---------- 7. arvore de amplitude minima ---------- */
+  var PONTO = { A: [40, 40], B: [180, 40], C: [320, 40], D: [40, 200], E: [180, 200], F: [320, 200] };
+  var LETRAS = Object.keys(PONTO);
+  function rotulo(e) { return e.u + '-' + e.v + ' (' + e.p + ')'; }
+  function porPeso(a, b) { return a.p - b.p; }
+  function kruskal(es) {
+    var grupo = {}, escolhidas = [], passos = [], rejeitadas = [];
+    LETRAS.forEach(function (k) { grupo[k] = k; });
+    var ord = es.slice().sort(porPeso);
+    for (var i = 0; i < ord.length && escolhidas.length < 5; i++) {
+      var e = ord[i], gu = grupo[e.u], gv = grupo[e.v];
+      if (gu === gv) {
+        rejeitadas.push(e);
+        passos.push([rotulo(e), 'descarta: fecha ciclo']);
+      } else {
+        LETRAS.forEach(function (k) { if (grupo[k] === gv) grupo[k] = gu; });
+        escolhidas.push(e);
+        passos.push([rotulo(e), 'escolhe']);
+      }
+    }
+    return { escolhidas: escolhidas, passos: passos, rejeitadas: rejeitadas };
+  }
+  function prim(es, origem) {
+    var dentro = [origem], escolhidas = [], passos = [];
+    while (dentro.length < 6) {
+      var cand = es.filter(function (e) {
+        return (dentro.indexOf(e.u) >= 0) !== (dentro.indexOf(e.v) >= 0);
+      }).sort(porPeso);
+      var e = cand[0];
+      passos.push(['{' + dentro.join(', ') + '}', cand.map(rotulo).join(', '), rotulo(e)]);
+      dentro.push(dentro.indexOf(e.u) >= 0 ? e.v : e.u);
+      escolhidas.push(e);
+    }
+    return { escolhidas: escolhidas, passos: passos };
+  }
+  /* o: ordem[arestas escolhidas], olha (aresta), fora[], cand[], dentro[vertices] */
+  function desenhaGrafo(es, o) {
+    o = o || {};
+    var linhas = '', pesos = '', bolas = '', alvos = '';
+    es.forEach(function (e) {
+      var a = PONTO[e.u], b = PONTO[e.v], x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2;
+      var k = o.ordem ? o.ordem.indexOf(e) : -1;
+      var classe = k >= 0 ? 'forte' : o.olha === e ? 'olha' : o.fora && o.fora.indexOf(e) >= 0 ? 'fora'
+        : o.cand && o.cand.indexOf(e) >= 0 ? 'cand' : '';
+      linhas += '<line class="lig ' + classe + '" x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '"/>';
+      pesos += '<rect class="fundo-peso" x="' + (x - 13) + '" y="' + (y - 11) + '" width="26" height="22" rx="4"/>' +
+        '<text x="' + x + '" y="' + y + '">' + e.p + (classe === 'fora' ? '×' : '') + '</text>';
+      if (k >= 0) pesos += selo(x + 22, y - 14, (k + 1) + 'ª');
+      if (o.toca) alvos += '<g data-v="' + rotulo(e) + '"><line class="alvo-l" x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] +
+        '"/><rect class="alvo" x="' + (x - 24) + '" y="' + (y - 22) + '" width="48" height="44"/></g>';
+    });
+    LETRAS.forEach(function (k) {
+      bolas += bola(PONTO[k][0], PONTO[k][1], 19, k, o.dentro && o.dentro.indexOf(k) >= 0 ? 'feito' : '');
+    });
+    return svg(240, 'Grafo com as arestas ' + es.map(rotulo).join(', ') +
+      (o.ordem && o.ordem.length ? '. Escolhidas: ' + o.ordem.map(rotulo).join(', ') : ''), linhas + pesos + bolas + alvos);
+  }
+  function soma(v) { return v.reduce(function (s, e) { return s + e.p; }, 0); }
+  function visorKruskal(es) {
+    var cod = ['1. Ordenar as arestas da menor para a maior', '2. Pegar a próxima aresta',
+      '3. Os vértices estão em árvores diferentes?', '   Sim: escolher a aresta e juntar as árvores',
+      '   Não: descartar, pois formaria um ciclo', '4. Parar com n - 1 arestas (aqui, 5)'];
+    var q = [], ord = es.slice().sort(porPeso), esc2 = [], fora = [];
+    var arvores = LETRAS.map(function (k) { return [k]; });
+    function acha(v) { return arvores.filter(function (t) { return t.indexOf(v) >= 0; })[0]; }
+    function foto(linhas, nota, olha) {
+      q.push({ l: linhas, nota: nota, fig: desenhaGrafo(es, { ordem: esc2.slice(), olha: olha, fora: fora }),
+        extra: tira('Árvores neste momento', arvores.map(function (t) { return t.join(' '); })) +
+          tira('Escolhidas (total ' + soma(esc2) + ')', esc2.map(rotulo)) });
+    }
+    foto([0], 'Ordem das arestas: ' + ord.map(rotulo).join(', ') + '. No começo, cada vértice é uma árvore.');
+    for (var i = 0; i < ord.length && esc2.length < 5; i++) {
+      var e = ord[i], tu = acha(e.u), tv = acha(e.v);
+      foto([1, 2], 'Próxima aresta: <b>' + rotulo(e) + '</b>. ' + e.u + ' e ' + e.v + ' estão em árvores diferentes?', e);
+      if (tu === tv) {
+        fora.push(e);
+        foto([4], 'Não. ' + e.u + ' e ' + e.v + ' já estão na árvore {' + tu.join(', ') + '}. <b>Descarta</b> a ' + rotulo(e) + '.');
+        preveFixa(q, 'Aresta ' + rotulo(e) + ': escolhe ou descarta?', ['Escolhe', 'Descarta'], 'Descarta');
+      } else {
+        arvores = arvores.filter(function (t) { return t !== tu && t !== tv; });
+        arvores.push(tu.concat(tv).sort());
+        esc2.push(e);
+        foto([3], 'Sim. <b>Escolhe</b> a ' + rotulo(e) + ' e junta as duas árvores.');
+        preveFixa(q, 'Aresta ' + rotulo(e) + ': escolhe ou descarta?', ['Escolhe', 'Descarta'], 'Escolhe');
+      }
+    }
+    foto([5], 'Já são 5 arestas e só restou uma árvore. Peso total: <b>' + soma(esc2) + '</b>.');
+    return { titulo: 'Kruskal passo a passo', corrido: true, cod: cod, quadros: q, fim: esc2.map(rotulo).join(' ') };
+  }
+  function visorPrim(es, origem) {
+    var cod = ['1. Começar a árvore pelo vértice ' + origem, '2. Ver as arestas que ligam a árvore a um vértice de fora',
+      '3. Escolher a de menor peso e incluir o novo vértice', '4. Parar quando todos estiverem na árvore'];
+    var q = [], dentro = [origem], esc2 = [];
+    function foto(linhas, nota, cand, olha) {
+      q.push({ l: linhas, nota: nota, fig: desenhaGrafo(es, { ordem: esc2.slice(), cand: cand, olha: olha, dentro: dentro }),
+        extra: tira('Vértices na árvore', dentro) + tira('Escolhidas (total ' + soma(esc2) + ')', esc2.map(rotulo)) });
+    }
+    foto([0], 'A árvore começa só com o <b>' + origem + '</b>.');
+    while (dentro.length < 6) {
+      var cand = es.filter(function (e) {
+        return (dentro.indexOf(e.u) >= 0) !== (dentro.indexOf(e.v) >= 0);
+      }).sort(porPeso);
+      var e = cand[0], novo = dentro.indexOf(e.u) >= 0 ? e.v : e.u;
+      foto([1], 'Arestas que saem da árvore (pontilhadas): ' + cand.map(rotulo).join(', ') + '. Qual é a menor?', cand);
+      dentro.push(novo);
+      esc2.push(e);
+      foto([2], 'A menor é a <b>' + rotulo(e) + '</b>. O vértice <b>' + novo + '</b> entra na árvore.');
+      preve(q, 'Qual aresta entra na árvore agora?', rotulo(e), cand.slice(1, 4).map(rotulo));
+    }
+    foto([3], 'Todos os vértices entraram, com 5 arestas. Peso total: <b>' + soma(esc2) + '</b>.');
+    return { titulo: 'Prim passo a passo', corrido: true, cod: cod, quadros: q, fim: esc2.map(rotulo).join(' ') };
+  }
+  function q7(r) {
+    var es, k, pr, ok;
+    do {
+      var pares = ['AB', 'BC', 'DE', 'EF', 'AD', 'BE', 'CF', escolhe(r, ['AE', 'BD']), escolhe(r, ['BF', 'CE'])];
+      var pesos = sorteia(r, 9, 15);
+      es = pares.map(function (x, i) { return { u: x[0], v: x[1], p: pesos[i] }; });
+      k = kruskal(es); pr = prim(es, 'A');
+      ok = k.rejeitadas.length >= 1 &&
+        k.escolhidas.map(rotulo).join() !== pr.escolhidas.map(rotulo).join();
+    } while (!ok);
+    var ehK = r() < 0.5, esc7 = ehK ? k.escolhidas : pr.escolhidas, total = soma(esc7);
+    var ordemAlfa = es.slice().sort(function (a, b) { return (a.u + a.v) < (b.u + b.v) ? -1 : 1; });
+    var rej = k.rejeitadas[0];
+    var conceito = ehK
+      ? mc(r, 'Antes de terminar, o Kruskal descartou a aresta ' + rotulo(rej) + '. Por quê?',
+        rej.u + ' e ' + rej.v + ' já estavam na mesma árvore, então ela fecharia um ciclo.',
+        ['Ela não tem nenhum vértice em comum com a última aresta que foi escolhida.',
+         'O peso dela é maior que a média dos pesos das arestas que já foram escolhidas.',
+         rej.u + ' e ' + rej.v + ' já tinham duas arestas cada um, que é o máximo permitido.'])
+      : mc(r, 'Durante a execução, qual é a diferença entre Prim e Kruskal?',
+        'O Prim cresce uma única árvore; o Kruskal pode ter várias árvores separadas.',
+        ['O Prim escolhe a menor aresta do grafo inteiro; o Kruskal só olha as arestas vizinhas da árvore.',
+         'O Prim aceita ciclos e remove as arestas extras no fim; o Kruskal nunca aceita formar ciclos.',
+         'O Prim calcula o menor caminho da origem até cada vértice; o Kruskal conecta todos os vértices.']);
+    var tabela = ehK
+      ? '<tr><th>aresta, por peso</th><th>decisão</th></tr>' + k.passos.map(function (p) {
+        return '<tr><td>' + p[0] + '</td><td>' + p[1] + '</td></tr>';
+      }).join('')
+      : '<tr><th>na árvore</th><th>escolhe</th><th>arestas que saem da árvore</th></tr>' + pr.passos.map(function (p) {
+        return '<tr><td>' + p[0] + '</td><td>' + p[2] + '</td><td>' + p[1] + '</td></tr>';
+      }).join('');
+    return {
+      tema: 'Árvore de amplitude mínima: ' + (ehK ? 'Kruskal' : 'Prim'), variante: ehK ? 'K' : 'P',
+      enunciado: '<p>Aqui não tem código: as implementações de Kruskal e Prim não caem. O que vale é saber o passo a passo.</p>' +
+        desenhaGrafo(es) +
+        '<p>Aplique o algoritmo de <b>' + (ehK ? 'Kruskal' : 'Prim, começando pelo vértice A') + '</b>.</p>',
+      antes: [],
+      partes: [
+        seq('Quais arestas são escolhidas? Toque na ordem em que elas entram. Vão sobrar arestas.', ordemAlfa.map(rotulo), esc7.map(rotulo),
+          function (resp) {
+            return desenhaGrafo(es, { toca: true, ordem: resp.map(function (x) {
+              return es.filter(function (e) { return rotulo(e) === x; })[0];
+            }) });
+          }),
+        num('Qual é o peso total da árvore?', total),
+        conceito
+      ],
+      visores: [ehK ? visorKruskal(es) : visorPrim(es, 'A')],
+      explica: '<div class="rolagem"><table>' + tabela + '</table></div><p>Peso total: ' +
+        esc7.map(function (e) { return e.p; }).join(' + ') + ' = <b>' + total + '</b>.</p>',
+      lembrar: ehK ? 'Kruskal: a menor aresta do grafo que não fecha ciclo.' : 'Prim: a menor aresta que sai da árvore para um vértice de fora.',
+      modelo: ehK
+        ? 'O Kruskal analisa as arestas da menor para a maior. Ele escolhe a aresta se ela liga duas árvores diferentes e descarta se os dois vértices já estão na mesma árvore, porque formaria um ciclo. No começo pode haver várias árvores, que vão se juntando. Termina com n - 1 arestas.'
+        : 'O Prim começa em um vértice e mantém uma única árvore. A cada passo, ele escolhe a aresta de menor peso que liga um vértice da árvore a um vértice de fora. Como o novo vértice sempre vem de fora, não forma ciclo. Termina quando todos os vértices entraram, com n - 1 arestas.',
+      dados: {
+        es: es, alg: ehK ? 'K' : 'P', total: total,
+        kruskal: k.escolhidas.map(rotulo), prim: pr.escolhidas.map(rotulo)
+      }
+    };
+  }
+
+  /* ---------- 8. algoritmos com filas ---------- */
+  var COD8C = [
+    'void combina_filas (Fila* f_res, Fila* f1, Fila* f2) {',
+    '   float elemento;',
+    '   while (!fila_vazia(f1) && !fila_vazia(f2)) {',
+    '      elemento = fila_retira(f1);',
+    '      fila_insere(f_res, elemento);',
+    '      elemento = fila_retira(f2);',
+    '      fila_insere(f_res, elemento);',
+    '   }',
+    '   if (fila_vazia(f1))',
+    '      while (!fila_vazia(f2)) {',
+    '         elemento = fila_retira(f2);',
+    '         fila_insere(f_res, elemento);',
+    '      }',
+    '   else',
+    '      while (!fila_vazia(f1)) {',
+    '         elemento = fila_retira(f1);',
+    '         fila_insere(f_res, elemento);',
+    '      }',
+    '}'
+  ];
+  var COD8O = [
+    'Fila* ORDENAR (Fila* fila1, Fila* fila2) {',
+    '   Fila* res = fila_cria();',
+    '   while (!VAZIA(fila1) && !VAZIA(fila2)) {',
+    '      int frente1 = FRENTE(fila1);',
+    '      int frente2 = FRENTE(fila2);',
+    '      if (frente1 < frente2)',
+    '         INSERE(res, RETIRA(fila1));',
+    '      else',
+    '         INSERE(res, RETIRA(fila2));',
+    '   }',
+    '   if (VAZIA(fila1))',
+    '      while (!VAZIA(fila2))',
+    '         INSERE(res, RETIRA(fila2));',
+    '   if (VAZIA(fila2))',
+    '      while (!VAZIA(fila1))',
+    '         INSERE(res, RETIRA(fila1));',
+    '   return res;',
+    '}'
+  ];
+  function nomesFilas(qual) { return qual === 'combina' ? ['f1', 'f2', 'f_res'] : ['fila1', 'fila2', 'res']; }
+  function rodaFilas(qual, a, b) {
+    var res = [], voltas = 0, trocas = 0, ult = -1;
+    a = a.slice(); b = b.slice();
+    while (a.length && b.length) {
+      voltas++;
+      if (qual === 'combina') {
+        res.push(a.shift());
+        res.push(b.shift());
+      } else {
+        var k = a[0] < b[0] ? 0 : 1;
+        if (ult >= 0 && k !== ult) trocas++;
+        ult = k;
+        res.push(k ? b.shift() : a.shift());
+      }
+    }
+    var sobra = a.concat(b);
+    return { res: res.concat(sobra), voltas: voltas, sobra: sobra, trocas: trocas };
+  }
+  /* linhas: [{nome, itens: [{v, classe}]}], com o inicio da fila a esquerda */
+  function desenhaLinhas(linhas) {
+    var s = '<text class="peq" x="118" y="9">início à esquerda</text>';
+    linhas.forEach(function (ln, k) {
+      var y = 22 + k * 54;
+      s += '<text x="29" y="' + (y + 19) + '">' + esc(ln.nome) + '</text>';
+      if (!ln.itens.length) s += '<text class="t-vazio" x="86" y="' + (y + 19) + '">vazia</text>';
+      ln.itens.forEach(function (it, i) {
+        var x = 61 + i * 33;
+        s += '<rect class="no ' + (it.classe || '') + '" x="' + x + '" y="' + y + '" width="30" height="38" rx="6"/>' +
+          '<text class="' + (it.classe ? 't-' + it.classe : '') + '" x="' + (x + 15) + '" y="' + (y + 19) + '">' + esc(it.v) + '</text>' +
+          (it.toca ? '<rect class="alvo" data-v="' + esc(it.v) + '" x="' + (x - 1) + '" y="' + (y - 5) + '" width="32" height="48"/>' : '');
+      });
+    });
+    return svg(22 + linhas.length * 54, linhas.map(function (ln) {
+      return ln.nome + ': ' + (ln.itens.map(function (it) { return it.v; }).join(', ') || 'vazia');
+    }).join('. '), s);
+  }
+  function simples(nome, v) { return { nome: nome, itens: v.map(function (x) { return { v: x }; }) }; }
+  function visorFilas(qual, ini1, ini2) {
+    var cb = qual === 'combina', C = cb ? COD8C : COD8O, nm = nomesFilas(qual);
+    var f = [ini1.slice(), ini2.slice()], res = [], q = [], voltas = 0, sobra = [], x;
+    var lWhile = L(C, cb ? 'while (!fila_vazia(f1) &&' : 'while (!VAZIA(fila1) &&');
+    function foto(linhas, nota, frentes, novo) {
+      q.push({
+        l: linhas, nota: nota, extra: '',
+        fig: desenhaLinhas([f[0], f[1], res].map(function (v, k) {
+          return { nome: nm[k], itens: v.map(function (y, i) {
+            return { v: y, classe: k < 2 && i === 0 && frentes ? 'trilha' : k === 2 && novo && i === v.length - 1 ? 'atual' : '' };
+          }) };
+        }))
+      });
+    }
+    function passa(k) { var y = f[k].shift(); res.push(y); return y; }
+    foto([lWhile], 'As duas filas têm elementos, então entra no while. A ' + nm[2] + ' está vazia.', true);
+    while (f[0].length && f[1].length) {
+      voltas++;
+      if (cb) {
+        x = passa(0);
+        foto([L(C, 'fila_retira(f1)', 1), L(C, 'fila_insere(', 1)], 'Volta ' + voltas + ': tira <b>' + x + '</b> do início da f1 e insere no fim da f_res.', false, true);
+        preve(q, 'Qual valor vai para a f_res agora?', x, f[0].slice(0, 1).concat(f[1].slice(0, 1)));
+        x = passa(1);
+        foto([L(C, 'fila_retira(f2)', 1), L(C, 'fila_insere(', 2)], 'Volta ' + voltas + ': tira <b>' + x + '</b> do início da f2 e insere no fim da f_res.', false, true);
+        preve(q, 'Qual valor vai para a f_res agora?', x, f[0].slice(0, 1).concat(f[1].slice(0, 1)));
+      } else {
+        var a = f[0][0], b = f[1][0], k = a < b ? 0 : 1;
+        foto([L(C, 'frente1 = FRENTE'), L(C, 'frente2 = FRENTE'), L(C, 'if (frente1 < frente2)')],
+          'Volta ' + voltas + ': olha as duas frentes sem tirar nada. ' + a + ' &lt; ' + b + '? ' + (k ? 'Não.' : 'Sim.'), true);
+        preve(q, 'As frentes são ' + a + ' e ' + b + '. Qual vai para res?', k ? b : a, [k ? a : b]);
+        x = passa(k);
+        foto([L(C, k ? 'RETIRA(fila2)' : 'RETIRA(fila1)', 1)],
+          'Tira <b>' + x + '</b> da ' + nm[k] + ' e insere em res. O ' + (k ? a : b) + ' continua na frente da outra fila.', false, true);
+      }
+    }
+    var vazia = f[0].length ? 1 : 0, outra = 1 - vazia;
+    foto([lWhile, cb ? L(C, 'if (fila_vazia(f1))') : L(C, vazia ? 'if (VAZIA(fila2))' : 'if (VAZIA(fila1))')],
+      'A ' + nm[vazia] + ' ficou vazia. O primeiro while termina depois de <b>' + voltas + '</b> voltas. Agora falta copiar o resto da ' + nm[outra] + '.');
+    while (f[outra].length) {
+      x = passa(outra);
+      sobra.push(x);
+      foto(cb ? [L(C, outra ? 'fila_retira(f2)' : 'fila_retira(f1)', 2), L(C, 'fila_insere(', outra ? 3 : 4)]
+        : [L(C, outra ? 'RETIRA(fila2)' : 'RETIRA(fila1)', 2)],
+      'Passa o <b>' + x + '</b>, que sobrou na ' + nm[outra] + '.', false, true);
+    }
+    foto([cb ? C.length - 1 : L(C, 'return res')], 'As duas filas de entrada ficaram vazias. Todos os elementos estão na ' + nm[2] + '.');
+    return { titulo: 'Execução com as três filas', cod: C, quadros: q,
+      fim: (cb ? [sobra.length].concat(res) : [voltas].concat(sobra)).join(' ') };
+  }
+  function q8(r) {
+    var qual = escolhe(r, ['combina', 'ordenar']), cb = qual === 'combina', nm = nomesFilas(qual), f1, f2, res, n;
+    do {
+      var n1 = inteiro(r, 2, 5), vals;
+      n = n1 + inteiro(r, 2, 5);
+      vals = sorteia(r, n, 30);
+      f1 = vals.slice(0, n1); f2 = vals.slice(n1);
+      if (!cb) { f1 = cresc(f1); f2 = cresc(f2); }
+      res = rodaFilas(qual, f1, f2);
+    } while (n < 7 || n > 9 || res.sobra.length < 2 || res.voltas < 2 || (!cb && res.trocas < 2));
+    var espelho = function (resp) {
+      return desenhaLinhas([f1, f2].map(function (v, k) {
+        return { nome: nm[k], itens: v.map(function (x) {
+          return { v: x, toca: true, classe: resp.indexOf(String(x)) >= 0 ? 'vazio' : '' };
+        }) };
+      }).concat([{ nome: 'resp.', itens: resp.map(function (x) { return { v: x, classe: 'feito' }; }) }]));
+    };
+    var chips = cresc(f1.concat(f2));
+    return {
+      tema: cb ? 'Combinar duas filas' : 'Juntar duas filas ordenadas', variante: qual,
+      enunciado: codigo(cb ? COD8C : COD8O) + (cb
+        ? '<p>A <code>f_res</code> começa vazia. A função <code>combina_filas(f_res, f1, f2)</code> recebe:</p>'
+        : '<p>A <code>FRENTE</code> devolve o primeiro elemento sem tirar da fila. A função <code>ORDENAR(fila1, fila2)</code> recebe:</p>') +
+        desenhaLinhas([simples(nm[0], f1), simples(nm[1], f2)]),
+      antes: [],
+      partes: cb ? [
+        seq('Como fica a f_res no final? Toque na ordem, do início para o fim.', chips, res.res, espelho),
+        num('Quantos elementos entram na f_res depois que o primeiro while termina?', res.sobra.length),
+        mc(r, 'Por que essa mesma função serve para fila com vetor e fila com lista?',
+          'Porque ela só usa as funções do TAD, sem acessar os campos da fila.',
+          ['Porque o vetor e a lista guardam os elementos nas mesmas posições de memória.',
+           'Porque a f_res é convertida em lista antes de receber o primeiro elemento.',
+           'Porque a fila_insere sempre coloca o elemento no início, nas duas versões.'])
+      ] : [
+        num('Quantas vezes o primeiro while repete?', res.voltas),
+        seq('Quais elementos entram em res depois do primeiro while? Toque na ordem. Vão sobrar valores.', chips, res.sobra, espelho),
+        mc(r, 'Por que comparar com FRENTE, e não com RETIRA?',
+          'Porque a RETIRA tiraria os dois, e o que não fosse escolhido sairia da fila.',
+          ['Porque a RETIRA devolve o último elemento da fila, e a comparação precisa do primeiro.',
+           'Porque a FRENTE já devolve o menor elemento da fila, mesmo se ela estiver desordenada.',
+           'Porque a RETIRA só pode ser chamada quando uma das duas filas já está vazia.'])
+      ],
+      visores: [visorFilas(qual, f1, f2)],
+      explica: '<p>O primeiro while repete ' + res.voltas + ' vezes. Depois dele, entram: ' + res.sobra.join(', ') +
+        '.</p><p>Resultado: <b>' + res.res.join(' ') + '</b></p>',
+      lembrar: cb ? 'Um de cada, alternando. Quando uma acaba, copia o resto da outra.'
+        : 'Compara as frentes e passa a menor. Quando uma acaba, copia o resto da outra.',
+      modelo: cb
+        ? 'Enquanto as duas filas têm elementos, a função tira um da f1 e um da f2 e insere os dois no fim da f_res. Quando uma fica vazia, ela copia o resto da outra. Tirar do início e inserir no fim mantém a ordem de cada fila. No final, f1 e f2 estão vazias. Como só usa as funções do TAD, a solução serve para vetor e para lista.'
+        : 'As duas filas já estão em ordem crescente, então o menor elemento que falta está sempre em uma das frentes. A cada volta, a função compara as frentes sem remover nada e passa a menor para res. Quando uma fila fica vazia, ela copia o resto da outra, que já está em ordem. Por isso não precisa ordenar no final.',
+      dados: { qual: qual, f1: f1, f2: f2, fim: (cb ? [res.sobra.length].concat(res.res) : [res.voltas].concat(res.sobra)).join(' ') }
+    };
+  }
+
+  /* ---------- 9. heap de maximo (codigo do T2 entregue, sem a leitura do teclado) ---------- */
+  var COD9H = [
+    '/* pai(i) = (i - 1) / 2',
+    '   esquerda(i) = 2*i + 1   direita(i) = 2*i + 2',
+    '   troca(h, i) troca heap[i] com heap[pai(i)] */',
+    'void insere(Heap *h, int v) {',
+    '   h->heap[h->tam++] = v;',
+    '   upHeap(h, h->tam - 1);',
+    '}',
+    'void upHeap(Heap *h, int i) {',
+    '   while (i > 0) {',
+    '      if (h->heap[i] > h->heap[pai(i)]) {',
+    '         troca(h, i);',
+    '         i = pai(i);',
+    '      } else break;',
+    '   }',
+    '}',
+    'void removeMaior(Heap *h) {',
+    '   h->heap[0] = h->heap[h->tam - 1];',
+    '   h->tam--;',
+    '   downHeap(h, 0);',
+    '}',
+    'void downHeap(Heap *h, int i) {',
+    '   int maiorFilho;',
+    '   while (1) {',
+    '      int d = direita(i);',
+    '      int e = esquerda(i);',
+    '      if (d < h->tam) {',
+    '         if (h->heap[d] > h->heap[e]) maiorFilho = d;',
+    '         else maiorFilho = e;',
+    '      } else if (e < h->tam) maiorFilho = e;',
+    '      else break;',
+    '      if (h->heap[i] >= h->heap[maiorFilho]) break;',
+    '      else troca(h, maiorFilho);',
+    '      i = maiorFilho;',
+    '   }',
+    '}'
+  ];
+  function paiDe(i) { return Math.floor((i - 1) / 2); }
+  function trocaPos(v, a, b) { var t = v[a]; v[a] = v[b]; v[b] = t; }
+  function heapInsere(h, x) {
+    var v = h.concat([x]), i = v.length - 1, trocas = 0;
+    while (i > 0 && v[i] > v[paiDe(i)]) { trocaPos(v, i, paiDe(i)); i = paiDe(i); trocas++; }
+    return { v: v, trocas: trocas, parou: i };
+  }
+  function heapRemove(h) {
+    var v = h.slice(0, -1), i = 0, trocas = 0;
+    v[0] = h[h.length - 1];
+    for (;;) {
+      var f = 2 * i + 1;
+      if (f >= v.length) break;
+      if (f + 1 < v.length && v[f + 1] > v[f]) f++;
+      if (v[i] >= v[f]) break;
+      trocaPos(v, i, f); i = f; trocas++;
+    }
+    return { v: v, trocas: trocas };
+  }
+  /* o mesmo heap como arvore completa e como vetor; posicoes >= tam estao fora do heap */
+  function desenhaHeap(v, tam, classe) {
+    var lig = '', bolas = '', vetor = '';
+    function lugar(i) {
+      var nivel = Math.floor(Math.log2(i + 1)), k = i + 1 - Math.pow(2, nivel);
+      return { x: 360 * (k + 0.5) / Math.pow(2, nivel), y: 26 + nivel * 56 };
+    }
+    v.forEach(function (x, i) {
+      var c = classe && classe[i] ? classe[i] : i < tam ? '' : 'vazio', bx = 8 + i * 43;
+      if (i < tam) {
+        var p = lugar(i);
+        if (i > 0) {
+          var q = lugar(paiDe(i));
+          lig += '<line class="lig" x1="' + arr(q.x) + '" y1="' + q.y + '" x2="' + arr(p.x) + '" y2="' + p.y + '"/>';
+        }
+        bolas += bola(p.x, p.y, 17, x, c);
+      }
+      vetor += '<rect class="no ' + c + '" x="' + bx + '" y="232" width="40" height="38" rx="6"/>' +
+        '<text class="' + (c ? 't-' + c : '') + '" x="' + (bx + 20) + '" y="251">' + (i < tam ? x : '(' + x + ')') + '</text>' +
+        '<text class="peq" x="' + (bx + 20) + '" y="283">' + i + '</text>';
+    });
+    return svg(294, 'Heap no vetor: ' + (v.slice(0, tam).join(', ') || 'vazio'), lig + bolas + vetor, ' data-mascote');
+  }
+  function visorHeap(h0, x) {
+    var v = h0.slice(), tam = v.length, q = [], C = COD9H, i, depoisInsere;
+    function foto(linhas, nota, classe) {
+      q.push({ l: linhas, nota: nota, fig: desenhaHeap(v, tam, classe), extra: tira('Tamanho (tam)', [tam]) });
+    }
+    function marca(a, b) { var c = {}; if (b !== undefined) c[b] = 'trilha'; c[a] = 'atual'; return c; }
+    foto([L(C, 'void insere')], 'No heap de máximo, cada pai é maior ou igual aos filhos. A árvore e o vetor mostram os mesmos dados.');
+    v.push(x);
+    i = tam++;
+    foto([L(C, 'h->tam++')], '<b>insere(&amp;h, ' + x + ')</b><br>O ' + x + ' entra no fim do vetor, na posição ' + i + '.', marca(i));
+    for (;;) {
+      if (i === 0) {
+        foto([L(C, 'while (i > 0)')], 'i = 0: chegou à raiz, e o upHeap termina.', marca(0));
+        break;
+      }
+      var p = paiDe(i), sobe = v[i] > v[p];
+      foto([L(C, 'if (h->heap[i] > h->heap[pai(i)])')].concat(sobe ? [] : [L(C, '} else break')]),
+        '<b>upHeap</b><br>pai(' + i + ') = (' + i + ' - 1) / 2 = ' + p + '. ' + v[i] + ' &gt; ' + v[p] + '? ' +
+        (sobe ? 'Sim, então troca.' : 'Não, então para.'), marca(i, p));
+      preveFixa(q, 'O ' + v[i] + ' está na posição ' + i + '. O que o upHeap faz?', ['Troca com o pai', 'Para'], sobe ? 'Troca com o pai' : 'Para');
+      if (!sobe) break;
+      trocaPos(v, i, p);
+      foto([L(C, 'troca(h, i);'), L(C, 'i = pai(i);')], 'O ' + v[p] + ' sobe para a posição ' + p + ', e o ' + v[i] + ' desce para a ' + i + '. Agora i = ' + p + '.', marca(p, i));
+      i = p;
+    }
+    depoisInsere = v.slice();
+    var maior = v[0], ultimo = v[tam - 1];
+    v[0] = ultimo;
+    foto([L(C, 'h->heap[0] = ')], '<b>removeMaior(&amp;h)</b><br>O maior era o ' + maior + '. O último valor, ' + ultimo + ', é copiado para a raiz.', marca(0, tam - 1));
+    preve(q, 'removeMaior: qual valor vai para a raiz?', ultimo, [v[1], v[2]]);
+    tam--;
+    foto([L(C, 'h->tam--')], 'O tam passa a ' + tam + '. A posição ' + tam + ' fica fora do heap, e o ' + ultimo + ' precisa descer.', marca(0));
+    i = 0;
+    for (;;) {
+      var e = 2 * i + 1, d = 2 * i + 2;
+      if (e >= tam) {
+        foto([L(C, '      else break;', 1)], '<b>downHeap</b><br>A posição ' + i + ' não tem filhos dentro do heap, então para.', marca(i));
+        break;
+      }
+      var f = d < tam && v[d] > v[e] ? d : e, desce = v[i] < v[f];
+      foto([d < tam ? L(C, f === d ? 'maiorFilho = d' : '         else maiorFilho = e') : L(C, 'else if (e < h->tam)'),
+        L(C, 'if (h->heap[i] >= ')],
+      '<b>downHeap</b><br>Filhos da posição ' + i + ': ' + v[e] + (d < tam ? ' e ' + v[d] : '') + '. O maior é ' + v[f] + '. ' +
+        v[i] + ' &gt;= ' + v[f] + '? ' + (desce ? 'Não, então troca.' : 'Sim, então para.'), marca(i, f));
+      preve(q, 'O ' + v[i] + ' está na posição ' + i + '. Com quem ele troca?', desce ? v[f] : 'Não troca', [v[e]].concat(d < tam ? [v[d]] : [], ['Não troca']));
+      if (!desce) break;
+      trocaPos(v, i, f);
+      foto([L(C, 'troca(h, maiorFilho)'), L(C, 'i = maiorFilho')], 'O ' + v[i] + ' sobe, e o ' + v[f] + ' desce para a posição ' + f + '. Agora i = ' + f + '.', marca(f, i));
+      i = f;
+    }
+    foto([L(C, 'downHeap(h, 0)')], 'Pronto: todos os pais são maiores ou iguais aos filhos. O maior agora é o <b>' + v[0] + '</b>.');
+    return { titulo: 'Execução no heap de máximo', cod: C, quadros: q,
+      fim: depoisInsere.join(' ') + ' | ' + v.slice(0, tam).join(' ') };
+  }
+  function q9(r) {
+    var vals, x, h, ins, rem;
+    do {
+      vals = sorteia(r, 8, 50);
+      x = vals[7];
+      h = vals.slice(0, 7).reduce(function (a, v) { return heapInsere(a, v).v; }, []);
+      ins = heapInsere(h, x);
+      rem = heapRemove(ins.v);
+    } while (ins.trocas < 1 || ins.parou === 0 || rem.trocas < 2);
+    var espelho = function (resp) { return desenhaHeap(resp, resp.length); };
+    var chips = cresc(ins.v);
+    var conceito = r() < 0.5
+      ? mc(r, 'Por que o downHeap troca com o maior dos filhos?',
+        'Porque, se o menor subisse, ele viraria pai de um valor maior que ele.',
+        ['Porque o maior filho está sempre à direita, e a árvore é preenchida por esse lado.',
+         'Porque o menor dos filhos já saiu do vetor quando o tamanho do heap diminuiu.',
+         'Porque trocar com o menor filho deixaria o vetor fora da ordem decrescente.'])
+      : mc(r, 'O vetor de um heap de máximo fica sempre em ordem decrescente?',
+        'Não. Ele só garante que cada pai é maior ou igual aos seus filhos.',
+        ['Sim. Por isso, o maior fica na posição 0 e o menor fica na última posição.',
+         'Sim. O upHeap e o downHeap ordenam o vetor inteiro depois de cada operação.',
+         'Não. Ele fica em ordem crescente, porque cada valor novo entra no fim do vetor.']);
+    return {
+      tema: 'Fila de prioridade: heap de máximo', variante: 'heap',
+      enunciado: codigo(COD9H) + '<p>Este é o código do T2, sem a leitura do teclado e as mensagens. O heap <code>h</code> começa assim:</p>' +
+        desenhaHeap(h, h.length) + '<p>O <code>main</code> executa:</p>' + codigo(['insere(&h, ' + x + ');', 'removeMaior(&h);']),
+      antes: [],
+      partes: [
+        seq('Como fica o vetor logo depois de insere(&h, ' + x + ')? Toque na ordem, a partir da posição 0.', chips, ins.v, espelho),
+        seq('E depois de removeMaior(&h)? Toque na ordem, a partir da posição 0 (sobra um valor).', chips, rem.v, espelho),
+        conceito
+      ],
+      visores: [visorHeap(h, x)],
+      explica: '<p>Início: ' + h.join(' ') + '<br>Depois do insere: ' + ins.v.join(' ') + '<br>Depois do removeMaior: ' + rem.v.join(' ') + '</p>',
+      lembrar: 'Inserir: entra no fim e sobe. Remover: o último vai para a raiz e desce, trocando com o maior filho.',
+      modelo: 'No heap de máximo, cada pai é maior ou igual aos filhos, então o maior valor fica na posição 0. A árvore é completa e fica em um vetor: o pai de i é (i - 1) / 2, e os filhos são 2i + 1 e 2i + 2. Na inserção, o valor entra no fim, e o upHeap troca com o pai enquanto o valor for maior que ele. Na remoção, o último valor vai para a raiz, e o downHeap troca com o maior filho enquanto esse filho for maior. As duas operações são O(log n), porque percorrem no máximo a altura da árvore. O vetor não precisa ficar todo ordenado.',
+      dados: { h: h, x: x, ins: ins.v, rem: rem.v }
+    };
+  }
+
+  /* ---------- so no treino: inverter, imprimir e buscar ---------- */
+  var COD9I = [
+    'Arv* inverter (Arv* a) {',
+    '   if (a != NULL) {',
+    '      Arv* aux = a->esq;',
+    '      a->esq = a->dir;',
+    '      a->dir = aux;',
+    '      a->esq = inverter(a->esq);',
+    '      a->dir = inverter(a->dir);',
+    '   }',
+    '   return a;',
+    '}'
+  ];
+  var COD9B = [
+    'Arv* abb_busca (Arv* r, int v) {',
+    '   if (r == NULL) return NULL;',
+    '   else if (r->info > v) return abb_busca(r->esq, v);',
+    '   else if (r->info < v) return abb_busca(r->dir, v);',
+    '   else return r;',
+    '}'
+  ];
+  function inverte(a) {
+    if (a) {
+      var t = a.esq;
+      a.esq = a.dir;
+      a.dir = t;
+      inverte(a.esq);
+      inverte(a.dir);
+    }
+    return a;
+  }
+  function caminhoBusca(a, v) {
+    var c = [];
+    while (a) {
+      c.push(a.info);
+      if (a.info > v) a = a.esq;
+      else if (a.info < v) a = a.dir;
+      else return { c: c, achou: true };
+    }
+    return { c: c, achou: false };
+  }
+  function visorInverter(orig) {
+    var a = clona(orig), q = [], feitos = {}, C = COD9I;
+    function quem(x) { return x ? x.info : 'NULL'; }
+    function foto(linhas, nota, x) {
+      var c = {}, k;
+      for (k in feitos) c[k] = 'feito';
+      if (x) c[x.id] = 'atual';
+      q.push({ l: linhas, nota: nota, fig: desenha(a, { classe: c }), extra: '' });
+    }
+    (function f(x) {
+      if (ehFolha(x)) {
+        feitos[x.id] = true;
+        foto([L(C, 'Arv* aux'), L(C, 'a->esq = a->dir'), L(C, 'a->dir = aux')], 'O <b>' + x.info + '</b> é folha: troca NULL por NULL, e nada muda no desenho.', x);
+        return;
+      }
+      foto([L(C, 'a != NULL')], 'Entra no <b>' + x.info + '</b>. Esquerda: ' + quem(x.esq) + '. Direita: ' + quem(x.dir) + '.', x);
+      var t = x.esq;
+      x.esq = x.dir;
+      x.dir = t;
+      feitos[x.id] = true;
+      foto([L(C, 'Arv* aux'), L(C, 'a->esq = a->dir'), L(C, 'a->dir = aux')],
+        'Troca os filhos do ' + x.info + '. Agora, esquerda: <b>' + quem(x.esq) + '</b>; direita: <b>' + quem(x.dir) +
+        '</b>. As subárvores vão inteiras. Depois, repete na nova esquerda e na nova direita.', x);
+      preve(q, 'Depois da troca, quem fica à esquerda do ' + x.info + '?', quem(x.esq), [quem(x.dir)]);
+      if (x.esq) f(x.esq);
+      if (x.dir) f(x.dir);
+    })(a);
+    foto([L(C, 'return a;')], 'A árvore ficou espelhada. Nenhum valor mudou de nó: só os ponteiros foram trocados.');
+    return { titulo: 'Execução do inverter', cod: C, quadros: q, fim: pre(a).join(' ') };
+  }
+  function visorBusca(a, v) {
+    var lay = layout(a), q = [], C = COD9B, visitados = [], x = a, nome = {};
+    nome[nos(a).filter(function (n) { return n.info === v; })[0].id] = 'v';
+    function foto(linhas, nota, atual) {
+      var c = mapa(visitados, 'trilha');
+      if (atual) c[atual.id] = 'atual';
+      q.push({ l: linhas, nota: nota, fig: desenha(a, { lay: lay, classe: c, nome: nome }),
+        extra: tira('Nós visitados', caminhoBusca(a, v).c.slice(0, visitados.length)) });
+    }
+    while (x) {
+      visitados.push(x.id);
+      var menor = x.info > v;
+      foto([L(C, menor ? 'r->info > v' : 'r->info < v')], x.info + (menor ? ' &gt; ' : ' &lt; ') + v + ': procura na <b>' +
+        (menor ? 'esquerda' : 'direita') + '</b>.' + (x === a ? ' Mas o ' + v + ' (marcado com v) está do outro lado.' : ''), x);
+      preveFixa(q, 'A busca do ' + v + ' chegou ao ' + x.info + '. Para que lado ela vai?', ['Esquerda', 'Direita'], menor ? 'Esquerda' : 'Direita');
+      x = menor ? x.esq : x.dir;
+    }
+    foto([L(C, 'r == NULL')], 'Chegou em NULL e retorna <b>NULL</b>. O ' + v + ' existe, mas a busca foi para o lado errado.');
+    return { titulo: 'Execução da abb_busca', cod: C, quadros: q,
+      fim: visitados.map(function (id) { return nos(a).filter(function (n) { return n.id === id; })[0].info; }).join(' ') };
+  }
+  function qInverter(r) {
+    var a, inv, x, b, cand;
+    do {
+      a = montaABB(sorteia(r, 7, 40));
+      inv = inverte(clona(a));
+      cand = !a.esq || !a.dir || niveis(a) > 5 ? [] : nos(a).filter(function (n) {
+        return n !== a && caminhoBusca(inv, n.info).c.length >= 3;
+      });
+    } while (!cand.length);
+    x = escolhe(r, cand).info;
+    b = caminhoBusca(inv, x);
+    var cresce = r() < 0.5;
+    var corpo = cresce ? ['abb_imprime(a->esq);', 'printf("%d\\n", a->info);', 'abb_imprime(a->dir);']
+      : ['abb_imprime(a->dir);', 'printf("%d\\n", a->info);', 'abb_imprime(a->esq);'];
+    var codP = ['void abb_imprime (Arv* a) {', '   if (a != NULL) {'].concat(
+      corpo.map(function (l) { return '      ' + l; }), ['   }', '}']);
+    var saida = cresce ? sim(inv) : sim(inv).reverse();
+    var vImp = visorPercurso(inv, codP, corpo);
+    vImp.titulo = 'Execução da abb_imprime, depois do inverter';
+    return {
+      tema: 'Inverter uma ABB, imprimir e buscar', variante: cresce ? 'esq-dir' : 'dir-esq',
+      enunciado: codigo(COD9I.concat(codP, COD9B)) + '<p>A variável <code>a</code> aponta para a raiz desta ABB:</p>' + desenha(a) +
+        '<p>O <code>main</code> executa:</p>' + codigo(['a = inverter(a);', 'abb_imprime(a);', 'Arv* p = abb_busca(a, ' + x + ');']) +
+        '<p>O desenho mostra a árvore <b>antes</b> do <code>inverter</code>.</p>',
+      antes: [],
+      partes: [
+        seq('O que a abb_imprime mostra na tela? Toque na ordem.', cresc(pre(a)), saida, espelhoArvore(a)),
+        seq('Quais nós a abb_busca(a, ' + x + ') visita antes de retornar? Toque na ordem. Vão sobrar valores.', cresc(pre(a)), b.c),
+        mc(r, 'A busca retorna NULL, mesmo com o ' + x + ' na árvore. Por quê?',
+          'Porque os menores foram para a direita, e a busca ainda procura por eles na esquerda.',
+          ['Porque o inverter trocou os valores entre os nós, e o ' + x + ' deixou de existir na árvore.',
+           'Porque o inverter liberou os nós antigos, e a busca lê uma memória que já foi liberada.',
+           'Porque a abb_busca para sempre no primeiro nó que tem um valor diferente do procurado.'])
+      ],
+      visores: [visorInverter(a), vImp, visorBusca(inv, x)],
+      explica: '<p>Pré-ordem antes: ' + pre(a).join(' ') + '<br>Pré-ordem depois: ' + pre(inv).join(' ') + '<br>Tela: ' +
+        saida.join(' ') + '<br>Busca do ' + x + ': ' + b.c.join(' → ') + ' → NULL</p>',
+      lembrar: 'Inverter espelha a árvore: a impressão sai ao contrário, e a busca vai para o lado errado.',
+      modelo: 'O inverter troca os ponteiros esq e dir de cada nó e repete nos dois filhos, então a árvore fica espelhada. Os valores continuam nos mesmos nós. Esta abb_imprime percorre ' +
+        (cresce ? 'esquerda, raiz e direita, o que daria ordem crescente em uma ABB. Depois da troca, a ordem sai decrescente.'
+          : 'direita, raiz e esquerda, o que daria ordem decrescente em uma ABB. Depois da troca, a ordem sai crescente.') +
+        ' A árvore deixou de ser uma ABB: os menores estão à direita. Como a abb_busca ainda procura os menores à esquerda, ela vai para o lado errado.',
+      dados: { pre: pre(a), sim: sim(a), cresce: cresce, x: x, inv: pre(inv), saida: saida, caminho: b.c, achou: b.achou }
+    };
+  }
+
+  /* ---------- 10. representacao de grafos ---------- */
+  var COD10 = [
+    'Grafo* criar(int tamanho) {',
+    '   Grafo* g = (Grafo*) malloc(sizeof(Grafo));',
+    '   g->tamanho = tamanho;',
+    '   for (int i = 0; i < tamanho; i++)',
+    '      for (int j = 0; j < tamanho; j++)',
+    '         g->m[i][j] = false;',
+    '   return g;',
+    '}',
+    'void inserirAresta(Grafo* g, int v1, int v2) {',
+    '   g->m[v1][v2] = true;',
+    '}',
+    'void removerAresta(Grafo* g, int v1, int v2) {',
+    '   g->m[v1][v2] = false;',
+    '}',
+    'ListaAdj* adjacentes(Grafo* g, int v) {',
+    '   ListaAdj* l = criarListaAdj();',
+    '   for (int j = 0; j < g->tamanho; j++)',
+    '      if (g->m[v][j])',
+    '         inserirAdj(l, j);   // no fim da lista',
+    '   return l;',
+    '}'
+  ];
+  function matrizVazia() { return VS.map(function () { return VS.map(function () { return 0; }); }); }
+  function opGrafo(o) { return (o[0] === 'i' ? 'inserirAresta' : 'removerAresta') + '(g, ' + o[1] + ', ' + o[2] + ')'; }
+  function aplica(m, ops) {
+    ops.forEach(function (o) { m[o[1]][o[2]] = o[0] === 'i' ? 1 : 0; });
+    return m;
+  }
+  function saidas(m, v) { return adj(m, v).length; }
+  function entradas(m, v) { return m.filter(function (lin) { return lin[v]; }).length; }
+  /* olha(i, j) diz quais posicoes destacar */
+  function tabelaMatriz(m, olha) {
+    return '<table class="matriz pequena"><tr><th></th>' + VS.map(function (j) { return '<th>' + j + '</th>'; }).join('') + '</tr>' +
+      m.map(function (lin, i) {
+        return '<tr><th>' + i + '</th>' + lin.map(function (x, j) {
+          return '<td class="' + (olha && olha(i, j) ? 'olha' : x ? 'um' : '') + '">' + x + '</td>';
+        }).join('') + '</tr>';
+      }).join('') + '</table>';
+  }
+  function visorGrafo(ops, V, W) {
+    var m = matrizVazia(), q = [], C = COD10, lista = [];
+    function foto(linhas, nota, olha, des, extra) {
+      q.push({ l: linhas, semLinha: !linhas.length, nota: nota, fig: desenhaDirigido(m, des || {}),
+        extra: tabelaMatriz(m, olha) + (extra || '') });
+    }
+    foto([L(C, 'g->m[i][j] = false')], 'O <code>criar(6)</code> coloca 0 em toda a matriz. Ainda não há arestas.');
+    ops.forEach(function (o) {
+      var u = o[1], w = o[2], tinha = m[u][w], aqui = function (i, j) { return i === u && j === w; };
+      if (o[0] === 'i') {
+        m[u][w] = 1;
+        foto([L(C, 'g->m[v1][v2] = true')], '<b>' + opGrafo(o) + '</b><br>Linha ' + u + ', coluna ' + w + ' passa a 1: aresta ' + u + ' → ' + w + '.', aqui, { aresta: [u, w] });
+      } else {
+        m[u][w] = 0;
+        foto([L(C, 'g->m[v1][v2] = false')], '<b>' + opGrafo(o) + '</b><br>' + (tinha
+          ? 'Linha ' + u + ', coluna ' + w + ' passa a 0: a aresta ' + u + ' → ' + w + ' some.'
+          : 'Linha ' + u + ', coluna ' + w + ' já era 0, então nada muda. A aresta ' + w + ' → ' + u + ' fica em outra posição e continua no grafo.'),
+        aqui, tinha ? {} : { aresta: [w, u] });
+        var muda = ['A aresta ' + u + ' → ' + w + ' some', 'A aresta ' + w + ' → ' + u + ' some', 'Nada muda'];
+        preveFixa(q, opGrafo(o) + ': o que muda?', muda, tinha ? muda[0] : muda[2]);
+      }
+    });
+    VS.forEach(function (j) {
+      if (m[V][j]) lista.push(j);
+      foto([L(C, 'for (int j = 0; j < g->tamanho'), L(C, 'if (g->m[v][j])')].concat(m[V][j] ? [L(C, 'inserirAdj')] : []),
+        '<b>adjacentes(g, ' + V + ')</b><br>j = ' + j + ': a posição vale ' + m[V][j] + (m[V][j] ? ', então o ' + j + ' entra na lista.' : ', então não entra.'),
+        function (i, k) { return i === V && k === j; }, { linha: V }, tira('Lista', lista));
+      preveFixa(q, 'j = ' + j + ': o ' + j + ' entra na lista de adjacentes do ' + V + '?', ['Sim', 'Não'], m[V][j] ? 'Sim' : 'Não');
+    });
+    var s = saidas(m, W), e = entradas(m, W);
+    foto([], '<b>Grau do vértice ' + W + '</b><br>Saídas: os 1 da linha ' + W + '. Total: <b>' + s + '</b>.',
+      function (i, j) { return i === W && m[i][j]; }, { linha: W });
+    preve(q, 'Quantas arestas saem do ' + W + '?', s, [s + 1, s - 1]);
+    foto([], '<b>Grau do vértice ' + W + '</b><br>Entradas: os 1 da coluna ' + W + '. Total: <b>' + e + '</b>. Grau = ' + s + ' + ' + e + ' = <b>' + (s + e) + '</b>.',
+      function (i, j) { return j === W && m[i][j]; }, { chega: W });
+    preve(q, 'Quantas arestas chegam ao ' + W + '?', e, [e + 1, e - 1]);
+    foto([], 'O mesmo grafo com <b>listas de adjacência</b>: um vetor com uma lista para cada vértice.', null, {},
+      '<p class="listas">' + VS.map(function (v) {
+        return v + ': ' + adj(m, v).concat(['NULL']).join(' → ');
+      }).join('<br>') + '</p>');
+    return { titulo: 'Do código para a matriz e o grafo', cod: C, quadros: q, fim: lista.join(' ') + ' | ' + (s + e) };
+  }
+  function q10(r) {
+    var ops, m, V, W, ok;
+    do {
+      var pares = [], nArestas = inteiro(r, 8, 9);
+      VS.forEach(function (i) { VS.forEach(function (j) { if (i !== j) pares.push([i, j]); }); });
+      pares = embaralha(r, pares).slice(0, nArestas);
+      var tem = function (u, w) { return pares.some(function (p) { return p[0] === u && p[1] === w; }); };
+      V = escolhe(r, VS);
+      /* uma remocao tira uma aresta de V; a outra usa a direcao contraria e nao muda nada */
+      var deV = pares.filter(function (p) { return p[0] === V; });
+      var contra = deV.filter(function (p) { return !tem(p[1], p[0]); });
+      ok = deV.length >= 3 && contra.length >= 1;
+      if (!ok) continue;
+      var fica = escolhe(r, contra);
+      var sai = escolhe(r, deV.filter(function (p) { return p !== fica; }));
+      ops = pares.map(function (p) { return ['i', p[0], p[1]]; })
+        .concat(embaralha(r, [['r', sai[0], sai[1]], ['r', fica[1], fica[0]]]));
+      m = aplica(matrizVazia(), ops);
+      var ordemInsercao = deV.filter(function (p) { return p !== sai; }).map(function (p) { return p[1]; });
+      var cand = VS.filter(function (v) {
+        return v !== V && saidas(m, v) >= 1 && entradas(m, v) >= 1 && saidas(m, v) + entradas(m, v) >= 3;
+      });
+      ok = cand.length > 0 && ordemInsercao.join() !== adj(m, V).join();
+      if (ok) W = escolhe(r, cand);
+    } while (!ok);
+    var grau = saidas(m, W) + entradas(m, W);
+    var conceito = r() < 0.5
+      ? mc(r, 'O grafo tem muitos vértices e poucas arestas. Qual representação é mais indicada?',
+        'Listas de adjacência, porque gastam menos memória em grafos esparsos.',
+        ['Matriz de adjacência, porque ela só ocupa memória para as arestas que existem.',
+         'Matriz de adjacência, porque só ela consegue guardar a direção de cada aresta.',
+         'Listas de adjacência, porque verificam se uma aresta existe mais rápido que a matriz.'])
+      : mc(r, 'O que mudaria na inserirAresta para o grafo ser não direcionado?',
+        'Também colocar true em m[v2][v1], porque a aresta vale nos dois sentidos.',
+        ['Colocar true só em m[v2][v1], no lugar de m[v1][v2], para inverter a direção.',
+         'Colocar true em m[v1][v1] e em m[v2][v2], para ligar os dois vértices da aresta.',
+         'Nada: com a matriz, toda aresta já vale nos dois sentidos sem mudar o código.']);
+    return {
+      tema: 'Matriz de adjacência, adjacentes e grau', variante: 'representacao',
+      enunciado: codigo(COD10) + '<p>O grafo é <b>direcionado</b>. O <code>main</code> executa:</p>' +
+        codigo(['Grafo* g = criar(6);'].concat(ops.map(function (o) { return opGrafo(o) + ';'; }))),
+      rascunho: true,
+      antes: [],
+      partes: [
+        seq('Quais vértices adjacentes(g, ' + V + ') devolve? Toque na ordem em que ficam na lista. Vão sobrar vértices.', VS, adj(m, V),
+          function (resp) { return tira('Sua lista, em ordem', resp); }),
+        num('Qual é o grau do vértice ' + W + ', somando entradas e saídas?', grau),
+        conceito
+      ],
+      visores: [visorGrafo(ops, V, W)],
+      explica: '<div class="rolagem">' + tabelaMatriz(m) + '</div><p>adjacentes(g, ' + V + '): ' + adj(m, V).join(', ') +
+        '.<br>Grau do ' + W + ': ' + saidas(m, W) + ' de saída + ' + entradas(m, W) + ' de entrada = <b>' + grau + '</b>.</p>',
+      lembrar: 'Linha é de onde sai, coluna é aonde chega. Grau = 1s da linha + 1s da coluna.',
+      modelo: 'Na matriz de adjacência, m[i][j] é verdadeiro quando existe aresta de i para j. Como o grafo é direcionado, m[i][j] e m[j][i] são arestas diferentes, então remover uma não muda a outra. A adjacentes percorre a linha do vértice da coluna 0 até a última, por isso a lista sai em ordem crescente e não na ordem de inserção. O grau soma as saídas (linha) e as entradas (coluna). A matriz é indicada para grafos densos e acha rápido as adjacências; as listas gastam menos memória em grafos esparsos.',
+      dados: { ops: ops, V: V, W: W, adj: adj(m, V), grau: grau }
+    };
+  }
+
+  var QS = [q1, q2, q3, q4, q5, q6, q7, q8, q9, q10];
+  var TEMAS = ['Fila dupla circular', 'Função recursiva em árvore', 'Montagem e percursos', 'Remoção em ABB',
+    'Verificar se é ABB', 'Profundidade e largura', 'Kruskal e Prim', 'Combinar e juntar filas',
+    'Heap de máximo', 'Matriz de adjacência e grau'];
+  /* extras aparecem so no treino, depois dos temas do simulado */
+  var EXTRAS = [qInverter], TEMAS_EXTRAS = ['Inverter ABB, imprimir e buscar'];
+  function gera(seed) {
+    var r = criaRng(seed);
+    return QS.map(function (q) { return q(r); });
+  }
+  /* outra questao do mesmo tema; com variante, usa tambem a mesma versao do codigo */
+  function exemplo(i, variante, seed) {
+    var r = criaRng(seed), q;
+    do { q = QS.concat(EXTRAS)[i](r); } while (variante && q.variante !== variante);
+    return q;
+  }
+  return { gera: gera, exemplo: exemplo, confere: confere, esc: esc, desenhaDirigido: desenhaDirigido,
+    temas: TEMAS, extras: TEMAS_EXTRAS };
+})();
+if (typeof module !== 'undefined') module.exports = Sim;
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var tela = document.getElementById('tela');
+  var T = Sim.temas.length;
+  var CHAVE = 'simulado-p2-' + T; /* a mesma chave de antes: o placar que ja existe continua */
+  var salvo = {
+    tentativas: 0, gabaritos: 0, semAjuda: 0, xp: 0, recorde: 0, melhorCombo: 0, previsoes: 0,
+    som: true, prever: true, acertos: {}, quedas: {}, medalhas: {},
+    subida: null /* subida em andamento: semente, andar, combo, exemplos abertos e respostas marcadas */
+  };
+  try {
+    var lido = JSON.parse(localStorage.getItem(CHAVE) || '{}') || {};
+    Object.keys(salvo).forEach(function (k) {
+      if (lido[k] !== null && typeof lido[k] === typeof salvo[k]) salvo[k] = lido[k];
+    });
+  } catch (e) {}
+  var salvando = true;
+  function salva() {
+    try {
+      localStorage.setItem(CHAVE, JSON.stringify(salvo));
+      salvando = true;
+    } catch (e) { salvando = false; }
+  }
+  salva(); /* ja descobre se este navegador deixa salvar */
+  var calmo = false;
+  try { calmo = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+
+  var questoes = [], atual = 0, respostas = [], brutas = [], ajudas = {}, combo = 0, xpTentativa = 0, estadoTopo = 'inicio';
+
+  function novaSemente() {
+    return (Date.now() ^ Math.floor(Math.random() * 4294967296)) >>> 0;
+  }
+  function el(tag, classe, texto) {
+    var e = document.createElement(tag);
+    if (classe) e.className = classe;
+    if (texto !== undefined) e.textContent = texto;
+    return e;
+  }
+  function html(conteudo) {
+    var e = el('div');
+    e.innerHTML = conteudo;
+    return e;
+  }
+  function vezes(n) { return n + (n === 1 ? ' vez' : ' vezes'); }
+  function conta(obj, i) { return Number(obj[i]) || 0; }
+
+  /* ---------- som e vibracao: tudo gerado aqui, sem arquivos ---------- */
+  var audio = null;
+  function nota(freq, quando, dur, tipo, vol, ate) {
+    if (!salvo.som) return;
+    try {
+      var A = window.AudioContext || window.webkitAudioContext;
+      if (!A) return;
+      if (!audio) audio = new A();
+      if (audio.state !== 'running') {
+        var p = audio.resume();
+        if (p && p.catch) p.catch(function () {});
+      }
+      var o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + quando;
+      o.type = tipo;
+      o.frequency.setValueAtTime(freq, t);
+      if (ate) o.frequency.exponentialRampToValueAtTime(ate, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g);
+      g.connect(audio.destination);
+      o.start(t);
+      o.stop(t + dur + 0.02);
+    } catch (e) {}
+  }
+  function vibra(p) {
+    if (salvo.som && navigator.vibrate) { try { navigator.vibrate(p); } catch (e) {} }
+  }
+  function melodia(notas, passo, dur, tipo, vol) {
+    notas.forEach(function (f, i) { nota(f, i * passo, dur, tipo, vol); });
+  }
+  var ESCALA = [262, 294, 330, 392, 440, 523, 587, 659, 784, 880];
+  var som = {
+    /* cada toque em uma sequencia sobe uma nota */
+    toque: function (i) { nota(ESCALA[i % ESCALA.length], 0, 0.12, 'square', 0.07); vibra(8); },
+    tira: function () { nota(392, 0, 0.12, 'square', 0.06, 220); },
+    opcao: function () { nota(440, 0, 0.05, 'square', 0.06); vibra(8); },
+    /* o passo do visualizador fica mais agudo perto do fim */
+    passo: function (f) { nota(262 + 330 * f, 0, 0.06, 'square', 0.05); },
+    pulo: function () { nota(180, 0, 0.2, 'square', 0.06, 430); },
+    certo: function () {
+      var k = 1 + Math.min(combo, 15) * 0.03; /* sobe com o combo */
+      melodia([440 * k, 554 * k, 659 * k], 0.06, 0.11, 'square', 0.07);
+      vibra(20);
+    },
+    errado: function () {
+      nota(185, 0, 0.16, 'sawtooth', 0.08);
+      nota(131, 0.14, 0.34, 'sawtooth', 0.08);
+      vibra([60, 40, 120]);
+    },
+    andar: function () { melodia([349, 440, 587, 698, 880], 0.07, 0.14, 'square', 0.07); vibra([20, 30, 20]); },
+    queda: function (dur) { nota(620, 0, dur, 'square', 0.06, 70); },
+    batida: function () { nota(95, 0, 0.25, 'triangle', 0.3, 40); nota(140, 0.03, 0.12, 'sawtooth', 0.07, 60); vibra(150); },
+    medalha: function () { melodia([587, 740, 880, 1175], 0.07, 0.2, 'square', 0.06); },
+    topo: function () {
+      melodia([392, 494, 587, 494, 659, 587, 784, 988], 0.12, 0.2, 'square', 0.07);
+      melodia([196, 247, 294, 392], 0.24, 0.3, 'triangle', 0.16);
+      vibra([40, 40, 40, 40, 200]);
+    }
+  };
+  var botaoSom = document.getElementById('som');
+  function pintaSom() {
+    botaoSom.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/>' +
+      (salvo.som ? '<path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>' : '<path d="M17 9.5l5 5M22 9.5l-5 5"/>') + '</svg>';
+    botaoSom.setAttribute('aria-pressed', String(salvo.som));
+    botaoSom.setAttribute('aria-label', 'Som e vibração');
+  }
+  botaoSom.onclick = function () {
+    salvo.som = !salvo.som;
+    salva();
+    pintaSom();
+    som.opcao();
+  };
+  pintaSom();
+
+  /* ---------- avisos, XP, niveis e medalhas ---------- */
+  var avisos = el('div', 'avisos');
+  avisos.setAttribute('role', 'status');
+  document.body.appendChild(avisos);
+  /* XP aparece na hora; medalha, nivel e recorde entram em uma fila e aparecem um por vez */
+  var filaAvisos = [], mostrando = false;
+  function toast(titulo, texto) {
+    if (texto) {
+      filaAvisos.push([titulo, texto]);
+      if (!mostrando) proximoAviso();
+      return;
+    }
+    var velho = avisos.querySelector('.xp');
+    if (velho) velho.remove();
+    var t = el('div', 'toast xp', titulo);
+    avisos.appendChild(t);
+    setTimeout(function () { t.remove(); }, 1300);
+  }
+  function proximoAviso() {
+    var a = filaAvisos.shift();
+    mostrando = !!a;
+    if (!a) return;
+    var t = el('div', 'toast');
+    t.appendChild(el('b', '', a[0]));
+    t.appendChild(document.createTextNode(a[1]));
+    avisos.insertBefore(t, avisos.firstChild);
+    setTimeout(function () { t.remove(); proximoAviso(); }, 1900);
+  }
+  var NIVEIS = [[0, 'Ponteiro NULL'], [100, 'Nó folha'], [300, 'Nó interno'], [600, 'Raiz'], [1000, 'ABB'],
+    [1500, 'Heap de máximo'], [2200, 'Grafo conexo'], [3000, 'Árvore mínima']];
+  function nivel() {
+    var n = 0;
+    NIVEIS.forEach(function (x, i) { if (salvo.xp >= x[0]) n = i; });
+    return n;
+  }
+  function ganha(n) {
+    var antes = nivel();
+    salvo.xp += n;
+    xpTentativa += n;
+    salva();
+    topo(estadoTopo);
+    toast('+' + n + ' XP');
+    if (nivel() > antes) {
+      toast('Nível ' + (nivel() + 1), NIVEIS[nivel()][1]);
+      som.medalha();
+    }
+  }
+  var MEDALHAS = [
+    ['andar1', 'Saiu do térreo', 'Passe do andar 1'],
+    ['metade', 'Meia torre', 'Passe do andar ' + T / 2],
+    ['topo', 'Topo da torre', 'Acerte as ' + T + ' questões seguidas'],
+    ['sozinho', 'Sem ajuda', 'Chegue ao topo sem abrir exemplos'],
+    ['combo', 'Combo 15', 'Acerte 15 partes seguidas'],
+    ['revanche', 'Revanche', 'Passe de um andar em que você já errou'],
+    ['vidente', 'Vidente', 'Acerte 20 previsões no treino'],
+    ['dominio', 'Domínio total', 'Ganhe 3 estrelas em todos os andares']
+  ];
+  function medalha(id) {
+    if (salvo.medalhas[id]) return;
+    salvo.medalhas[id] = true;
+    salva();
+    toast('Nova medalha', MEDALHAS.filter(function (m) { return m[0] === id; })[0][1]);
+    som.medalha();
+  }
+  function estrelas(i) { return Math.min(3, conta(salvo.acertos, i)); }
+
+  function topo(estado) {
+    var jogo = estado !== 'inicio' && estado !== 'treino';
+    estadoTopo = estado;
+    document.getElementById('onde').textContent = estado === 'inicio' ? 'Torre da P2' : estado === 'treino' ? 'Treino'
+      : estado === 'fim' ? 'Topo da torre' : 'Andar ' + (atual + 1) + ' de ' + T;
+    document.getElementById('placar').textContent = (jogo && combo > 1 ? 'Combo ' + combo + ' · ' : '') + salvo.xp + ' XP';
+    var b = document.getElementById('barra');
+    b.textContent = '';
+    b.style.display = jogo ? '' : 'none';
+    for (var i = 0; i < T; i++) {
+      var c = '';
+      if (estado === 'fim' || i < atual) c = 'ok';
+      else if (i === atual) c = estado === 'erro' ? 'erro' : estado === 'certo' ? 'ok' : 'agora';
+      b.appendChild(el('i', c));
+    }
+  }
+  function botao(texto, acao, classe) {
+    var b = el('button', 'grande' + (classe ? ' ' + classe : ''), texto);
+    b.type = 'button';
+    b.onclick = function () { som.opcao(); acao(); };
+    return b;
+  }
+
+  /* ---------- pixels: personagem, letras, particulas e cena, tudo desenhado aqui ---------- */
+  var COR = { o: '#14231c', g: '#3fae7c', l: '#9be8bf', w: '#f7f4dd', a: '#f0c040' };
+  /* Nozinho: um no de um olho so, com uma antena em forma de ponteiro */
+  function pose(antena, olho, pes) {
+    return antena.concat(['..oooooooo..', '.ollggggggo.'], olho, ['.oggggggggo.', '..oooooooo..'], pes);
+  }
+  var ANTENA = ['.....aa.....', '....aaaa....', '.....oo.....'], PES = ['...oo..oo...', '..ooo..ooo..'];
+  var POSES = {
+    parado: pose(ANTENA, ['.olgwwwwggo.', '.oggwoowggo.', '.oggwoowggo.', '.oggwwwwggo.'], PES),
+    pisca: pose(ANTENA, ['.olgggggggo.', '.oggooooggo.', '.oggggggggo.', '.oggggggggo.'], PES),
+    pulo: pose(ANTENA, ['.olgwoowggo.', '.oggwoowggo.', '.oggwwwwggo.', '.oggwwwwggo.'], ['..oo....oo..', '............']),
+    tonto: pose(['......aa....', '.....aaaa...', '.....oo.....'],
+      ['.olgowwoggo.', '.oggwoowggo.', '.oggwoowggo.', '.oggowwoggo.'], PES)
+  };
+  function sprite(g, nome, x, y, giro) {
+    var p = POSES[nome], h = p.length;
+    x = Math.round(x);
+    y = Math.round(y);
+    for (var j = 0; j < h; j++) {
+      for (var i = 0; i < 12; i++) {
+        var c = COR[p[j][i]], u = i, v = j;
+        if (!c) continue;
+        if (giro === 1) { u = h - 1 - j; v = i; }
+        else if (giro === 2) { u = 11 - i; v = h - 1 - j; }
+        else if (giro === 3) { u = j; v = 11 - i; }
+        g.fillStyle = c;
+        g.fillRect(x + u, y + v, 1, 1);
+      }
+    }
+  }
+  /* letras de 3 por 5 pixels: cada algarismo e uma linha, em binario */
+  var LETRAS = {
+    0: '75557', 1: '26227', 2: '71747', 3: '71317', 4: '55711', 5: '74717', 6: '74757', 7: '71122', 8: '75757', 9: '75717',
+    A: '25755', C: '34443', D: '65556', E: '74647', N: '65555', O: '25552', P: '65644', R: '65655', T: '72222'
+  };
+  function escreve(g, txt, meio, y, cor) {
+    var x = Math.round(meio - (txt.length * 4 - 1) / 2);
+    g.fillStyle = cor;
+    txt.split('').forEach(function (l, n) {
+      (LETRAS[l] || '').split('').forEach(function (linha, j) {
+        for (var b = 0; b < 3; b++) if (linha & (4 >> b)) g.fillRect(x + n * 4 + b, Math.round(y) + j, 1, 1);
+      });
+    });
+  }
+
+  /* particulas por cima da pagina */
+  var fx = el('canvas', 'fx'), fg = fx.getContext('2d'), graos = [], fxUltimo = 0, fxRodando = false;
+  fx.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(fx);
+  var VERDES = ['#3fae7c', '#9be8bf', '#f0c040'], VERMELHOS = ['#d0473a', '#ff9c8f', '#7a1d15'];
+  function quadroFx(agora) {
+    var dt = fxUltimo ? Math.min(0.05, (agora - fxUltimo) / 1000) : 0.016;
+    fxUltimo = agora;
+    fg.clearRect(0, 0, fx.width, fx.height);
+    graos = graos.filter(function (p) {
+      p.vida -= dt;
+      p.vy += 620 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.vida <= 0) return false;
+      fg.fillStyle = p.c;
+      fg.fillRect(Math.round(p.x / 3) * 3, Math.round(p.y / 3) * 3, p.t, p.t);
+      return true;
+    });
+    if (graos.length) requestAnimationFrame(quadroFx);
+    else fxRodando = false;
+  }
+  function estoura(x, y, cores, n, forca) {
+    if (calmo || !fg) return;
+    if (fx.width !== innerWidth || fx.height !== innerHeight) {
+      fx.width = innerWidth;
+      fx.height = innerHeight;
+    }
+    for (var i = 0; i < n && graos.length < 400; i++) {
+      var ang = Math.random() * Math.PI * 2, v = forca * (0.35 + Math.random() * 0.65);
+      graos.push({ x: x, y: y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v - forca * 0.5,
+        vida: 0.35 + Math.random() * 0.45, t: Math.random() < 0.5 ? 6 : 3, c: cores[i % cores.length] });
+    }
+    fx.dataset.total = Number(fx.dataset.total || 0) + n;
+    if (!fxRodando) {
+      fxRodando = true;
+      fxUltimo = 0;
+      requestAnimationFrame(quadroFx);
+    }
+  }
+  function estouraEm(e, cores, n, forca) {
+    var r = e.getBoundingClientRect();
+    estoura(r.left + r.width / 2, Math.max(90, Math.min(innerHeight - 40, r.top + r.height / 2)), cores, n, forca);
+  }
+  function fogos() {
+    if (calmo) return;
+    for (var i = 0; i < 9; i++) {
+      setTimeout(function () {
+        estoura(innerWidth * (0.15 + Math.random() * 0.7), innerHeight * (0.15 + Math.random() * 0.4),
+          ['#f0c040', '#9be8bf', '#3fae7c', '#f7f4dd', '#ff9c8f'], 34, 330);
+      }, i * 320);
+    }
+  }
+  /* todo toque em botao ou desenho solta alguns pixels */
+  document.addEventListener('click', function (ev) {
+    var a = ev.target.closest && ev.target.closest('button, [data-v], summary');
+    if (!a || a.disabled) return;
+    if (ev.clientX || ev.clientY) estoura(ev.clientX, ev.clientY, VERDES, 7, 170);
+    else estouraEm(a, VERDES, 7, 170);
+  }, true);
+
+  /* cena da torre. tipo: parado, sobe, cai ou topo */
+  function cena(tipo, de, para) {
+    var W = 160, H = 116, c = el('canvas', 'cena'), g = c.getContext('2d');
+    c.width = W;
+    c.height = H;
+    c.setAttribute('role', 'img');
+    c.setAttribute('aria-label', tipo === 'cai' ? 'Nozinho caiu e voltou ao térreo'
+      : para === 0 ? 'Nozinho está no térreo' : 'Nozinho está no andar ' + para);
+    if (!g) return c;
+    var ESP = 30, alvoQ = de + 1, inicioT = null, antes = 0, feito = {}, pedacos = [], acesos = tipo === 'sobe' || tipo === 'topo' ? de : para;
+    var quebrado = 0, tremor = 0, puloT = -9, rotulo = null, t = 0;
+    var T1 = 0.3, T2 = 0.65, quedaT = 0.55 + 0.06 * alvoQ, chaoT = T1 + T2 + quedaT;
+    if (tipo === 'cai') acesos = de;
+    function X(k) { return k === 0 ? 36 : k === T ? 80 : k % 2 ? 104 : 56; }
+    function Y(k) { return -k * ESP; }
+    function uma(nome, acao) { if (!feito[nome]) { feito[nome] = true; acao(); } }
+    function solta(x, y, n, cores, forca) {
+      for (var i = 0; i < n; i++) {
+        pedacos.push({ x: x + Math.random() * 20 - 10, y: y, vx: (Math.random() - 0.5) * forca, vy: -Math.random() * forca * 0.8,
+          vida: 0.5 + Math.random() * 0.5, c: cores[i % cores.length], t: Math.random() < 0.4 ? 3 : 2 });
+      }
+    }
+    function arco(a, b, u) {
+      return { x: X(a) + (X(b) - X(a)) * u, y: Y(a) + (Y(b) - Y(a)) * u - 88 * u * (1 - u) };
+    }
+    /* onde o personagem esta no instante t */
+    function estado() {
+      var pisca = t % 2.6 > 2.45 ? 'pisca' : 'parado', p;
+      if (tipo === 'parado') {
+        var s = (t - puloT) / 0.5;
+        return s < 1 ? { x: X(para), y: Y(para) - 72 * s * (1 - s), p: 'pulo' } : { x: X(para), y: Y(para), p: pisca };
+      }
+      if (t < T1) return { x: X(de), y: Y(de) + 1, p: 'parado' };
+      var u = (t - T1) / T2, ate = tipo === 'cai' ? alvoQ : para;
+      uma('pulo', function () { som.pulo(); solta(X(de), Y(de), 6, ['#9daaa2', '#f7f4dd'], 60); });
+      if (u < 1) { p = arco(de, ate, u); return { x: p.x, y: p.y, p: 'pulo' }; }
+      if (tipo !== 'cai') {
+        uma('chegou', function () {
+          acesos = para;
+          solta(X(para), Y(para), 16, ['#f0c040', '#9be8bf', '#f7f4dd'], 110);
+          rotulo = { txt: para === T ? 'TOPO' : 'ANDAR ' + para, t: t };
+        });
+        if (tipo === 'topo' && t < 5) {
+          if (Math.floor(t * 3) !== feito.fogo) {
+            feito.fogo = Math.floor(t * 3);
+            solta(20 + Math.random() * 120, Y(T) - 30 - Math.random() * 25, 12, ['#f0c040', '#ff9c8f', '#9be8bf'], 120);
+          }
+          return { x: X(para), y: Y(para) - Math.abs(Math.sin(t * 6)) * 9, p: 'pulo' };
+        }
+        return { x: X(para), y: Y(para), p: pisca };
+      }
+      uma('quebra', function () {
+        quebrado = alvoQ;
+        acesos = 0;
+        solta(X(alvoQ), Y(alvoQ) + 4, 22, ['#2c4a4a', '#4d7a72', '#0b1416'], 130);
+        som.queda(quedaT);
+      });
+      if (t < chaoT) {
+        var v = (t - T1 - T2) / quedaT;
+        return { x: X(alvoQ), y: Y(alvoQ) * (1 - v * v), p: 'tonto', giro: Math.floor(t * 12) % 4 };
+      }
+      uma('chao', function () {
+        tremor = 0.35;
+        solta(X(alvoQ), 0, 18, ['#9daaa2', '#5fae6f', '#f7f4dd'], 110);
+        som.batida();
+        rotulo = { txt: 'TERREO', t: t };
+      });
+      var b = (t - chaoT) / 0.35;
+      return { x: X(alvoQ), y: b < 1 ? -36 * b * (1 - b) : 0, p: 'tonto', estrelas: true };
+    }
+    function pinta(dt) {
+      var e = estado(), cam = Math.round(Math.max(98, 78 - e.y)), k, i;
+      var tx = tremor > 0 ? Math.round(Math.random() * 4 - 2) : 0;
+      tremor -= dt;
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      ['#0f1f2b', '#143039', '#1a4246', '#245650'].forEach(function (cor, n) {
+        g.fillStyle = cor;
+        g.fillRect(0, n * 29, W, 29);
+      });
+      for (i = 0; i < 26; i++) {
+        g.fillStyle = i % 3 ? '#9daaa2' : '#f7f4dd';
+        g.fillRect((i * 67 + 13) % W, (i * 41 + Math.round((cam - 98) * 0.15)) % 100, 1, 1);
+      }
+      g.fillStyle = '#f7f4dd';
+      for (i = 0; i < 18; i++) {
+        for (k = 0; k < 18; k++) {
+          var lx = i - 8.5, ly = k - 8.5;
+          if (lx * lx + ly * ly < 76 && (lx + 5) * (lx + 5) + (ly + 2) * (ly + 2) > 60) g.fillRect(128 + i, 10 + k, 1, 1);
+        }
+      }
+      g.translate(tx, 0);
+      g.fillStyle = '#12302a';
+      for (i = -4; i < W + 4; i += 2) {
+        var alt = Math.round((17 + 8 * Math.sin(i / 19) + 4 * Math.sin(i / 7 + 1)) / 2) * 2;
+        g.fillRect(i, 98 + Math.round((cam - 98) * 0.4) - alt, 2, H);
+      }
+      g.fillStyle = '#22352d';
+      g.fillRect(-4, cam, W + 8, H);
+      for (i = -4; i < W + 4; i += 4) {
+        g.fillStyle = i % 8 ? '#5fae6f' : '#4b9160';
+        g.fillRect(i, cam, 4, i % 12 ? 2 : 4);
+      }
+      /* pontilhado de uma plataforma ate a proxima, como um ponteiro */
+      g.fillStyle = '#4d7a72';
+      for (k = 0; k < T; k++) {
+        for (i = 1; i < 8; i++) {
+          g.fillRect(Math.round(X(k) + (X(k + 1) - X(k)) * i / 8), Math.round(Y(k) + (Y(k + 1) - Y(k)) * i / 8) + cam, 2, 2);
+        }
+      }
+      /* cada plataforma e um pedaco de vetor */
+      for (k = 1; k <= T; k++) {
+        var y = Y(k) + cam, n = k === T ? 6 : 4, x0 = X(k) - n * 7, luz = k <= acesos;
+        if (k === quebrado || y < -16 || y > H) continue;
+        for (i = 0; i < n; i++) {
+          g.fillStyle = '#0b1416';
+          g.fillRect(x0 + i * 14, y, 15, 12);
+          g.fillStyle = luz ? '#f0c040' : '#2c4a4a';
+          g.fillRect(x0 + i * 14 + 1, y + 1, 13, 10);
+          g.fillStyle = luz ? '#fff0b0' : '#4d7a72';
+          g.fillRect(x0 + i * 14 + 1, y + 1, 13, 2);
+        }
+        escreve(g, String(k), X(k) - 6.5, y + 5, luz ? '#14231c' : '#f7f4dd');
+      }
+      /* farol do topo */
+      var fy = Y(T) + cam, aceso = acesos === T;
+      g.fillStyle = '#0b1416';
+      g.fillRect(112, fy - 16, 8, 16);
+      g.fillStyle = aceso ? '#f0c040' : '#4d7a72';
+      g.fillRect(113, fy - 15, 6, 6);
+      if (aceso) {
+        g.fillStyle = 'rgba(240,192,64,.25)';
+        g.fillRect(119, fy - 17, 41, 10);
+        g.fillRect(0, fy - 17, 113, 10);
+      }
+      pedacos = pedacos.filter(function (p) {
+        p.vida -= dt;
+        p.vy += 190 * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        if (p.vida <= 0) return false;
+        g.fillStyle = p.c;
+        g.fillRect(Math.round(p.x), Math.round(p.y) + cam, p.t, p.t);
+        return true;
+      });
+      sprite(g, e.p, e.x - 6, e.y - 13 + cam, e.giro || 0);
+      if (e.estrelas) {
+        for (i = 0; i < 3; i++) {
+          var a = t * 5 + i * 2.1;
+          g.fillStyle = '#f0c040';
+          g.fillRect(Math.round(e.x + Math.cos(a) * 10) - 1, Math.round(e.y - 17 + Math.sin(a) * 3) + cam, 2, 2);
+        }
+      }
+      if (rotulo && t - rotulo.t < 1.8) {
+        var ry = e.y - 30 + cam - Math.min(6, (t - rotulo.t) * 12), larg = rotulo.txt.length * 4 + 5;
+        var rx = Math.max(larg / 2 + 2, Math.min(W - larg / 2 - 2, e.x));
+        g.fillStyle = '#0b1416';
+        g.fillRect(Math.round(rx - larg / 2), Math.round(ry) - 3, larg, 11);
+        escreve(g, rotulo.txt, rx, ry, '#f0c040');
+      }
+    }
+    /* pixels do mesmo tamanho: a largura e um multiplo inteiro */
+    function ajusta() {
+      var dpr = window.devicePixelRatio || 1, cabe = c.parentNode ? c.parentNode.clientWidth - 6 : 0;
+      if (cabe > 0) c.style.width = W * Math.max(1, Math.floor(Math.min(cabe, 480) * dpr / W)) / dpr + 'px';
+    }
+    c.ajusta = ajusta;
+    function quadro(agora) {
+      if (!c.isConnected) return;
+      if (inicioT === null) { inicioT = antes = agora; ajusta(); }
+      t = (agora - inicioT) / 1000;
+      pinta(Math.min(0.05, (agora - antes) / 1000));
+      antes = agora;
+      var ocupado = pedacos.length || tremor > 0 || (tipo === 'parado' ? t - puloT < 0.6 : t < (tipo === 'topo' ? 5.2 : tipo === 'cai' ? chaoT + 3 : 3.5));
+      c.dataset.fim = ocupado ? '' : '1';
+      /* parado, desenha poucas vezes por segundo, so para piscar */
+      if (ocupado) requestAnimationFrame(quadro);
+      else espera = setTimeout(function () { espera = 0; requestAnimationFrame(quadro); }, 150);
+    }
+    var espera = 0;
+    if (calmo) {
+      /* sem animacao: mostra direto o resultado */
+      t = 99;
+      feito = { pulo: true, chegou: true, quebra: true, chao: true };
+      acesos = para;
+      if (tipo === 'cai') { quebrado = alvoQ; som.queda(0.6); }
+      pinta(0);
+      c.dataset.fim = '1';
+      requestAnimationFrame(ajusta);
+    } else requestAnimationFrame(quadro);
+    if (tipo === 'parado') {
+      c.onclick = function (ev) {
+        som.pulo();
+        if (calmo || t - puloT < 0.5) return;
+        puloT = t;
+        solta(X(para), Y(para), 8, ['#f0c040', '#9be8bf'], 80);
+        estoura(ev.clientX, ev.clientY, VERDES, 10, 200);
+        if (espera) { clearTimeout(espera); espera = 0; requestAnimationFrame(quadro); }
+      };
+    }
+    return c;
+  }
+
+  /* Nozinho pequeno, que acompanha o no atual nas arvores */
+  function mascote() {
+    var c = el('canvas', 'mascote');
+    c.width = 12;
+    c.height = 13;
+    c.setAttribute('aria-hidden', 'true');
+    var g = c.getContext('2d');
+    if (g) sprite(g, 'parado', 0, 0, 0);
+    return c;
+  }
+  window.addEventListener('resize', function () {
+    document.querySelectorAll('.palco, .cena').forEach(function (e) {
+      if (e.ajusta) e.ajusta();
+    });
+  });
+
+  /* ---------- visualizador; com prever, pergunta antes de mostrar o passo ---------- */
+  function visor(v, prever) {
+    var s = el('section', 'visor'), k = 0, total = v.quadros.length, feitas = {}, certas = 0, nPrev = 0;
+    s.appendChild(el('h3', '', v.titulo));
+    var c = el('div', 'controles');
+    var ant = el('button', 'ant', 'Anterior'), onde = el('span'), prox = el('button', 'prox', 'Próximo');
+    ant.type = prox.type = 'button';
+    c.appendChild(ant); c.appendChild(onde); c.appendChild(prox);
+    var barra = el('input');
+    barra.type = 'range'; barra.min = 1; barra.max = total; barra.value = 1;
+    barra.setAttribute('aria-label', 'Passo de ' + v.titulo);
+    var placar = el('p', 'dica placar-prev');
+    var nota = el('div', 'nota'), palco = el('div', 'palco'), fig = el('div', 'fig'), boneco = mascote(),
+      extra = el('div', 'extra'), pre = el('pre');
+    nota.setAttribute('aria-live', 'polite');
+    pre.tabIndex = 0;
+    if (v.corrido) pre.className = 'corrido';
+    pre.setAttribute('aria-label', v.corrido ? 'Passos do algoritmo, com o atual marcado' : 'Código, com a linha atual marcada');
+    var linhas = v.cod.map(function (t) {
+      var l = el('span', '', t || ' ');
+      pre.appendChild(l);
+      return l;
+    });
+    function pinta() {
+      var q = v.quadros[k];
+      onde.textContent = (k + 1) + ' de ' + total;
+      ant.disabled = k === 0;
+      prox.disabled = k === total - 1;
+      barra.value = k + 1;
+      nota.innerHTML = q.nota;
+      fig.innerHTML = q.fig;
+      extra.innerHTML = q.extra;
+      palco.ajusta();
+      placar.textContent = nPrev ? 'Previsões certas: ' + certas + ' de ' + nPrev : '';
+      linhas.forEach(function (l, i) { l.className = q.l.indexOf(i) >= 0 ? 'agora' : ''; });
+      if (q.l.length) pre.scrollTop = Math.max(0, linhas[Math.min.apply(null, q.l)].offsetTop - 60);
+    }
+    /* o Nozinho fica ao lado do no atual, sem cobrir nenhum valor */
+    palco.ajusta = function () {
+      var no = fig.querySelector('svg[data-mascote] circle.no.atual'), base = palco.getBoundingClientRect();
+      boneco.style.visibility = no && base.width ? 'visible' : 'hidden';
+      if (!no || !base.width) return;
+      var r = no.getBoundingClientRect(), x = r.left - base.left - 23;
+      if (x < 0) x = r.right - base.left - 1;
+      boneco.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(r.top - base.top + r.height / 2 - 8) + 'px)'; /* abaixo dos numeros, que ficam em cima do no */
+    };
+    palco.appendChild(fig);
+    palco.appendChild(boneco);
+    function vai(n) {
+      k = n;
+      pinta();
+    }
+    function pergunta(p) {
+      var alvo = k + 1, ops = p.ops.slice(), caixa = el('div', 'previsao'), chips = el('div', 'chips');
+      if (!p.fixa) ops.sort(function () { return Math.random() - 0.5; });
+      caixa.appendChild(el('p', '', p.t));
+      ops.forEach(function (o) {
+        var b = el('button', 'chip', o);
+        b.type = 'button';
+        b.onclick = function () {
+          var ok = o === p.c;
+          feitas[alvo] = true;
+          nPrev++;
+          if (ok) {
+            certas++;
+            salvo.previsoes++;
+            combo = 0; /* o combo e so do simulado */
+            som.certo();
+            estouraEm(b, VERDES, 18, 260);
+            ganha(2);
+            if (salvo.previsoes >= 20) medalha('vidente');
+          } else {
+            som.errado();
+            estouraEm(b, VERMELHOS, 14, 220);
+          }
+          vai(alvo);
+          nota.insertBefore(el('p', 'previu ' + (ok ? 'sim' : 'nao'),
+            ok ? 'Você previu certo.' : 'Você previu "' + o + '". O certo é "' + p.c + '".'), nota.firstChild);
+          if (!prox.disabled) prox.focus({ preventScroll: true });
+        };
+        chips.appendChild(b);
+      });
+      var pula = el('button', 'texto', 'Pular');
+      pula.type = 'button';
+      pula.onclick = function () { feitas[alvo] = true; som.passo(alvo / total); vai(alvo); };
+      caixa.appendChild(chips);
+      caixa.appendChild(pula);
+      nota.textContent = '';
+      nota.appendChild(caixa);
+      prox.disabled = true;
+      palco.ajusta();
+    }
+    ant.onclick = function () { if (k > 0) { som.passo((k - 1) / total); vai(k - 1); } };
+    prox.onclick = function () {
+      if (k >= total - 1) return;
+      var p = v.quadros[k + 1].prev;
+      if (prever && salvo.prever && p && !feitas[k + 1]) { som.opcao(); pergunta(p); return; }
+      som.passo((k + 1) / total);
+      vai(k + 1);
+    };
+    barra.oninput = function () {
+      var n = Number(barra.value) - 1;
+      if (n !== k) som.passo(n / total);
+      vai(n);
+    };
+    [c, barra, placar, nota, palco, extra, pre].forEach(function (x) { s.appendChild(x); });
+    pinta();
+    requestAnimationFrame(function () { if (k === 0 && !nota.querySelector('.previsao')) pinta(); });
+    return s;
+  }
+  function blocoMatriz(m) {
+    var caixa = el('div'), fig = el('div'), dica = el('p', '', 'Toque no número de uma linha para ver no desenho as arestas que saem daquele vértice.');
+    var rol = el('div', 'rolagem'), tab = el('table', 'matriz'), trs = [];
+    var cab = el('tr');
+    cab.appendChild(el('th', '', ''));
+    m.forEach(function (_, j) { cab.appendChild(el('th', '', j)); });
+    tab.appendChild(cab);
+    m.forEach(function (lin, i) {
+      var tr = el('tr'), th = el('th'), b = el('button', '', i);
+      b.type = 'button';
+      b.setAttribute('aria-label', 'Mostrar as arestas que saem do vértice ' + i);
+      b.onclick = function () {
+        som.toque(i);
+        trs.forEach(function (x, k) { x.className = k === i ? 'sel' : ''; });
+        fig.innerHTML = Sim.desenhaDirigido(m, { linha: i });
+      };
+      th.appendChild(b);
+      tr.appendChild(th);
+      lin.forEach(function (x) { tr.appendChild(el('td', x ? 'um' : '', x)); });
+      trs.push(tr);
+      tab.appendChild(tr);
+    });
+    rol.appendChild(tab);
+    fig.innerHTML = Sim.desenhaDirigido(m, {});
+    [dica, rol, fig].forEach(function (x) { caixa.appendChild(x); });
+    return caixa;
+  }
+  function blocoRascunho() {
+    var caixa = el('div'), fig = el('div'), rol = el('div', 'rolagem'), tab = el('table', 'matriz rascunho');
+    var m = [], bts = [], cab = el('tr');
+    caixa.appendChild(el('p', '', 'Rascunho: acompanhe o código e toque nas posições da matriz. O grafo aparece embaixo. O rascunho não vale ponto.'));
+    cab.appendChild(el('th', '', ''));
+    function pinta() {
+      bts.forEach(function (b) {
+        var x = m[b.lin][b.col];
+        b.textContent = x;
+        b.setAttribute('aria-pressed', String(x === 1));
+        b.parentNode.className = x ? 'um' : '';
+      });
+      fig.innerHTML = Sim.desenhaDirigido(m, {});
+    }
+    for (var k = 0; k < 6; k++) {
+      m.push([0, 0, 0, 0, 0, 0]);
+      cab.appendChild(el('th', '', k));
+    }
+    tab.appendChild(cab);
+    m.forEach(function (lin, i) {
+      var tr = el('tr');
+      tr.appendChild(el('th', '', i));
+      lin.forEach(function (_, j) {
+        var td = el('td'), b = el('button');
+        b.type = 'button';
+        b.lin = i;
+        b.col = j;
+        b.setAttribute('aria-label', 'Linha ' + i + ', coluna ' + j);
+        b.onclick = function () {
+          m[i][j] = 1 - m[i][j];
+          if (m[i][j]) som.toque(i + j); else som.tira();
+          pinta();
+        };
+        bts.push(b);
+        td.appendChild(b);
+        tr.appendChild(td);
+      });
+      tab.appendChild(tr);
+    });
+    var limpa = el('button', 'texto', 'Limpar rascunho');
+    limpa.type = 'button';
+    limpa.onclick = function () {
+      som.tira();
+      m.forEach(function (lin) { for (var j = 0; j < 6; j++) lin[j] = 0; });
+      pinta();
+    };
+    rol.appendChild(tab);
+    [rol, limpa, fig].forEach(function (x) { caixa.appendChild(x); });
+    pinta();
+    return caixa;
+  }
+  function caixaLembrar(q) {
+    var d = el('div', 'lembrar');
+    d.appendChild(el('span', '', 'Para lembrar'));
+    d.appendChild(document.createTextNode(q.lembrar));
+    return d;
+  }
+
+  /* ---------- inicio ---------- */
+  function caixaNivel() {
+    var n = nivel(), prox = NIVEIS[n + 1], d = el('div', 'nivel');
+    d.appendChild(el('b', '', 'Nível ' + (n + 1) + ': ' + NIVEIS[n][1]));
+    var trilho = el('div', 'trilho'), cheio = el('i');
+    cheio.style.width = (prox ? Math.round(100 * (salvo.xp - NIVEIS[n][0]) / (prox[0] - NIVEIS[n][0])) : 100) + '%';
+    trilho.appendChild(cheio);
+    d.appendChild(trilho);
+    d.appendChild(el('p', '', salvo.xp + ' XP' + (prox ? '. Faltam ' + (prox[0] - salvo.xp) + ' para o próximo nível.' : '. Você chegou ao último nível.')));
+    return d;
+  }
+  function inicio() {
+    atual = 0;
+    combo = 0;
+    topo('inicio');
+    tela.textContent = '';
+    var parada = questoesSalvas() ? salvo.subida.atual + (salvo.subida.certa ? 1 : 0) : -1;
+    var lugar = parada >= 0 ? Math.min(parada, T) : salvo.recorde;
+    tela.appendChild(cena('parado', lugar, lugar));
+    tela.appendChild(el('h1', '', 'Leve o Nozinho ao topo da torre'));
+    tela.appendChild(el('p', '', 'São ' + T + ' andares, e cada um é uma questão com 3 partes. Se errar uma parte, você volta ao térreo e os valores mudam. Seu XP, suas estrelas e suas medalhas continuam.'));
+    if (!salvando) {
+      var alerta = el('div', 'aviso ruim sem-salvar');
+      alerta.appendChild(el('b', '', 'Seu progresso não está sendo salvo.'));
+      alerta.appendChild(document.createTextNode('Ele vai sumir quando você fechar esta página. Tente abrir o arquivo em outro navegador ou fora da janela anônima.'));
+      tela.appendChild(alerta);
+    }
+    tela.appendChild(caixaNivel());
+    var nums = el('div', 'numeros');
+    [[salvo.recorde, salvo.recorde === 1 ? 'andar de recorde' : 'andares de recorde'], [salvo.melhorCombo, 'maior combo'],
+      [salvo.gabaritos, salvo.gabaritos === 1 ? 'vez no topo' : 'vezes no topo']].forEach(function (x) {
+      var d = el('div');
+      d.appendChild(el('b', '', x[0]));
+      d.appendChild(document.createTextNode(x[1]));
+      nums.appendChild(d);
+    });
+    tela.appendChild(nums);
+    if (parada >= 0) {
+      tela.appendChild(el('p', 'salva', 'Sua subida está salva' + (parada >= T ? '. Falta só chegar ao topo.' : ' no andar ' + (parada + 1) + ', com as respostas que você já marcou.')));
+      tela.appendChild(botao(parada >= T ? 'Chegar ao topo' : 'Continuar no andar ' + (parada + 1), continua, 'continua'));
+      tela.appendChild(botao('Recomeçar do andar 1', recomeca, 'leve nova'));
+    } else tela.appendChild(botao('Subir a torre', recomeca, 'nova'));
+    tela.appendChild(botao('Treinar com previsões', treino, 'leve'));
+
+    var pior = -1, saldo = 0;
+    Sim.temas.forEach(function (_, i) {
+      var d = conta(salvo.quedas, i) - conta(salvo.acertos, i);
+      if (d > saldo) { saldo = d; pior = i; }
+    });
+    if (pior >= 0) {
+      tela.appendChild(el('h2', '', 'Onde você mais precisa treinar'));
+      tela.appendChild(el('p', '', Sim.temas[pior] + ': você errou ' + vezes(conta(salvo.quedas, pior)) + '.'));
+      tela.appendChild(botao('Treinar este assunto', function () { treinaTema(pior); }, 'leve treinar-pior'));
+    }
+
+    tela.appendChild(el('h2', '', 'Sua torre'));
+    tela.appendChild(el('p', 'dica', 'Toque em um andar para treinar. Cada acerto sem abrir o exemplo vale uma estrela, até 3 por andar.'));
+    var torre = el('ol', 'torre');
+    for (var k = T; k >= 1; k--) torre.appendChild(andar(k));
+    tela.appendChild(torre);
+
+    tela.appendChild(el('h2', '', 'Medalhas: ' + MEDALHAS.filter(function (m) { return salvo.medalhas[m[0]]; }).length + ' de ' + MEDALHAS.length));
+    var lista = el('ul', 'medalhas');
+    MEDALHAS.forEach(function (m) {
+      var li = el('li', salvo.medalhas[m[0]] ? 'tem' : '');
+      li.appendChild(el('b', '', m[1]));
+      li.appendChild(document.createTextNode((salvo.medalhas[m[0]] ? 'Conquistada. ' : '') + m[2] + '.'));
+      lista.appendChild(li);
+    });
+    tela.appendChild(lista);
+
+    var det = el('details');
+    det.appendChild(el('summary', '', 'Como ganhar XP'));
+    det.appendChild(el('p', '', 'Cada parte certa vale 5 XP mais o seu combo, até 10. O combo conta as partes certas seguidas. Passar de um andar vale 10 XP vezes o número do andar, e mais 10 se você não abrir o exemplo. Chegar ao topo vale mais 200. No treino, cada previsão certa vale 2 XP. Não há tempo limite.'));
+    tela.appendChild(det);
+    window.scrollTo(0, 0);
+  }
+  function andar(k) {
+    var i = k - 1, li = el('li'), n = estrelas(i);
+    var b = el('button', 'andar' + (k <= salvo.recorde ? ' passou' : '') + (k === salvo.recorde ? ' recorde' : ''));
+    b.type = 'button';
+    b.appendChild(el('b', '', k));
+    var nome = el('span', '', Sim.temas[i]);
+    if (k === salvo.recorde) nome.appendChild(el('small', '', 'Seu recorde'));
+    b.appendChild(nome);
+    var e = el('span', 'estrelas', '★★★'.slice(0, n) + '☆☆☆'.slice(n));
+    e.setAttribute('role', 'img');
+    e.setAttribute('aria-label', n + ' de 3 estrelas');
+    b.appendChild(e);
+    b.onclick = function () { som.toque(i); treinaTema(i); };
+    li.appendChild(b);
+    return li;
+  }
+
+  /* ---------- treino ---------- */
+  function treino() {
+    topo('treino');
+    tela.textContent = '';
+    tela.appendChild(el('h1', '', 'Escolha um assunto'));
+    tela.appendChild(el('p', '', 'Antes de vários passos, você prevê o que vai acontecer. Cada acerto vale 2 XP, e errar no treino não tira nada.'));
+    Sim.temas.concat(Sim.extras).forEach(function (t, i) {
+      var b = el('button', 'op', (i + 1) + '. ' + t + (i >= T ? ' (só no treino)' : ''));
+      b.type = 'button';
+      b.onclick = function () { som.toque(i); treinaTema(i); };
+      tela.appendChild(b);
+    });
+    tela.appendChild(botao('Voltar ao início', inicio, 'leve'));
+    window.scrollTo(0, 0);
+  }
+  function treinaTema(i) {
+    var q = Sim.exemplo(i, null, novaSemente());
+    combo = 0;
+    topo('treino');
+    tela.textContent = '';
+    tela.appendChild(el('h1', '', q.tema));
+    var s = salvo.subida;
+    if (s && s.atual === i && !s.certa) {
+      if (!s.ajudas || typeof s.ajudas !== 'object') s.ajudas = {};
+      s.ajudas[i] = true;
+      salva();
+      tela.appendChild(el('p', 'dica', 'Sua subida está parada neste andar. Como você abriu o treino dele, o andar conta como feito com exemplo.'));
+    }
+    tela.appendChild(caixaLembrar(q));
+    var rot = el('label', 'marcar'), marca = el('input');
+    marca.type = 'checkbox';
+    marca.checked = salvo.prever;
+    marca.onchange = function () { salvo.prever = marca.checked; salva(); som.opcao(); };
+    rot.appendChild(marca);
+    rot.appendChild(document.createTextNode('Fazer previsões'));
+    tela.appendChild(rot);
+    q.antes.concat(q.visores).forEach(function (v) { tela.appendChild(visor(v, true)); });
+    tela.appendChild(el('h2', '', 'Como explicar na prova'));
+    tela.appendChild(el('div', 'modelo', q.modelo));
+    tela.appendChild(botao('Outro exemplo', function () { treinaTema(i); }));
+    tela.appendChild(botao('Escolher outro assunto', treino, 'leve'));
+    tela.appendChild(botao('Voltar ao início', inicio, 'leve'));
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- simulado ---------- */
+  /* identifica as questoes sorteadas: se o arquivo mudar, a subida antiga e descartada */
+  function marcaDe(qs) {
+    var s = JSON.stringify(qs.map(function (q) {
+      return q.partes.map(function (p) { return [p.pergunta, p.opcoes || 0, p.certa]; });
+    })), h = 7;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return h;
+  }
+  function recomeca() {
+    var seed = novaSemente();
+    questoes = Sim.gera(seed);
+    atual = 0;
+    ajudas = {};
+    combo = 0;
+    xpTentativa = 0;
+    salvo.tentativas++;
+    salvo.subida = { seed: seed, marca: marcaDe(questoes) };
+    guarda(atual, []);
+    mostra();
+  }
+  function guarda(andarAtual, resp) {
+    var s = salvo.subida;
+    if (s) {
+      s.atual = andarAtual;
+      s.combo = combo;
+      s.xp = xpTentativa;
+      s.ajudas = ajudas;
+      s.resp = resp;
+      s.certa = false;
+    }
+    salva();
+  }
+  /* devolve as questoes da subida salva, ou null se nao der para continuar */
+  function questoesSalvas() {
+    var s = salvo.subida, qs = null;
+    if (s && typeof s.seed === 'number' && s.atual >= 0 && s.atual <= T && s.atual % 1 === 0) {
+      qs = Sim.gera(s.seed);
+      if (marcaDe(qs) !== s.marca) qs = null;
+    }
+    if (s && !qs) {
+      salvo.subida = null;
+      salva();
+    }
+    return qs;
+  }
+  function continua() {
+    var qs = questoesSalvas(), s = salvo.subida;
+    if (!qs) { inicio(); return; }
+    questoes = qs;
+    atual = s.atual;
+    combo = Number(s.combo) || 0;
+    xpTentativa = Number(s.xp) || 0;
+    ajudas = s.ajudas && typeof s.ajudas === 'object' ? s.ajudas : {};
+    var resp = Array.isArray(s.resp) ? s.resp : [];
+    /* a pagina fechou durante a correcao de uma questao certa: o andar vale */
+    if (s.certa && atual < T) {
+      combo += questoes[atual].partes.length;
+      estadoTopo = 'questao';
+      premia(!!ajudas[atual]);
+      atual++;
+      resp = [];
+      guarda(atual, resp);
+    }
+    if (atual >= T) fim();
+    else mostra(resp);
+  }
+
+  function montaParte(parte, i, mudou, salva1) {
+    var caixa = el('section', 'parte');
+    caixa.appendChild(el('p', '', String.fromCharCode(97 + i) + ') ' + parte.pergunta));
+
+    if (parte.tipo === 'seq') {
+      respostas[i] = [];
+      var saida = el('div', 'saida vazia');
+      saida.setAttribute('aria-live', 'polite');
+      var chips = el('div', 'chips'), bts = [], fig = el('div', 'espelho');
+      var toques = Array.isArray(salva1) && salva1.every(function (k, n) {
+        return k % 1 === 0 && k >= 0 && k < parte.opcoes.length && salva1.indexOf(k) === n;
+      }) ? salva1.slice() : [];
+      var pinta = function () {
+        respostas[i] = toques.map(function (k) { return parte.opcoes[k]; });
+        brutas[i] = toques.slice();
+        saida.textContent = toques.length ? '' : 'Sua resposta aparece aqui';
+        respostas[i].forEach(function (x) { saida.appendChild(el('span', '', x)); });
+        saida.classList.toggle('vazia', !toques.length);
+        bts.forEach(function (b, k) { b.disabled = toques.indexOf(k) >= 0; });
+        if (parte.espelho) fig.innerHTML = parte.espelho(respostas[i]);
+        mudou();
+      };
+      var poe = function (k) { som.toque(toques.length); toques.push(k); pinta(); };
+      parte.opcoes.forEach(function (o, k) {
+        var b = el('button', 'chip', o);
+        b.type = 'button';
+        b.onclick = function () { poe(k); };
+        bts.push(b);
+        chips.appendChild(b);
+      });
+      var mini = el('div', 'mini');
+      var volta = el('button', '', 'Desfazer'), limpa = el('button', '', 'Limpar');
+      volta.type = limpa.type = 'button';
+      volta.onclick = function () { if (toques.length) som.tira(); toques.pop(); pinta(); };
+      limpa.onclick = function () { if (toques.length) som.tira(); toques = []; pinta(); };
+      mini.appendChild(volta);
+      mini.appendChild(limpa);
+      caixa.appendChild(saida);
+      caixa.appendChild(chips);
+      caixa.appendChild(mini);
+      caixa.iniciar = function () {
+        pinta();
+        if (!parte.espelho) return;
+        if (fig.querySelector('[data-v]')) {
+          caixa.appendChild(el('p', 'dica', 'Você também pode tocar no desenho. Para tirar, toque de novo.'));
+          fig.onclick = function (ev) {
+            var a = ev.target.closest('[data-v]');
+            if (!a || caixa.travada) return;
+            var k = parte.opcoes.indexOf(a.getAttribute('data-v')), j = toques.indexOf(k);
+            if (k < 0) return;
+            if (j < 0) { poe(k); return; }
+            som.tira();
+            toques.splice(j, 1);
+            pinta();
+          };
+        }
+        caixa.appendChild(fig);
+      };
+    } else if (parte.tipo === 'num') {
+      respostas[i] = brutas[i] = typeof salva1 === 'string' ? salva1 : '';
+      var inp = el('input');
+      inp.type = 'text';
+      inp.inputMode = 'numeric';
+      inp.autocomplete = 'off';
+      inp.setAttribute('aria-label', parte.pergunta);
+      inp.value = respostas[i];
+      inp.oninput = function () { respostas[i] = brutas[i] = inp.value; mudou(); };
+      caixa.appendChild(inp);
+    } else {
+      respostas[i] = brutas[i] = typeof salva1 === 'number' && parte.opcoes[salva1] !== undefined ? salva1 : null;
+      var ops = [];
+      parte.opcoes.forEach(function (o, k) {
+        var b = el('button', 'op', o);
+        b.type = 'button';
+        b.setAttribute('aria-pressed', String(respostas[i] === k));
+        b.onclick = function () {
+          som.opcao();
+          respostas[i] = brutas[i] = k;
+          ops.forEach(function (x, j) { x.setAttribute('aria-pressed', String(j === k)); });
+          mudou();
+        };
+        ops.push(b);
+        caixa.appendChild(b);
+      });
+    }
+    return caixa;
+  }
+
+  /* resposta incompleta ou que nao e numero nao conta como erro: o botao nem libera */
+  function preenchida(parte, resp) {
+    if (parte.tipo === 'seq') return resp.length > 0;
+    if (parte.tipo === 'num') return /^\s*-?\d+\s*$/.test(resp);
+    return resp !== null;
+  }
+
+  function mostra(resp) {
+    var q = questoes[atual], indice = atual;
+    respostas = [];
+    brutas = [];
+    topo('questao');
+    tela.textContent = '';
+    tela.appendChild(el('h1', '', q.tema));
+    tela.appendChild(html(q.enunciado));
+    if (q.matriz) tela.appendChild(blocoMatriz(q.matriz));
+    if (q.rascunho) tela.appendChild(blocoRascunho());
+    q.antes.forEach(function (v) { tela.appendChild(visor(v)); });
+    if (q.depoisAntes) tela.appendChild(html(q.depoisAntes));
+
+    var painel = el('div', 'parecido');
+    painel.hidden = true;
+    var abre = botao('Ver um exemplo parecido', function () {
+      if (painel.hidden) {
+        ajudas[indice] = true;
+        guarda(indice, brutas);
+        painel.textContent = '';
+        painel.appendChild(el('p', '', 'Este exemplo usa outros valores. O resultado da sua questão é diferente. Com ele aberto, este andar não vale estrela nem os 10 XP extras.'));
+        painel.appendChild(caixaLembrar(q));
+        var par = Sim.exemplo(indice, q.variante, novaSemente());
+        par.antes.concat(par.visores).forEach(function (v) { painel.appendChild(visor(v)); });
+      }
+      painel.hidden = !painel.hidden;
+      abre.textContent = painel.hidden ? 'Ver um exemplo parecido' : 'Fechar o exemplo';
+    }, 'leve exemplo');
+    tela.appendChild(abre);
+    tela.appendChild(painel);
+
+    tela.appendChild(el('h2', '', 'Responda'));
+    var responder = botao('Responder', function () { corrige(q, caixas, responder, abre, pausa); }, 'responder');
+    var mudou = function () {
+      responder.disabled = !q.partes.every(function (p, i) { return preenchida(p, respostas[i]); });
+      guarda(indice, brutas);
+    };
+    var caixas = q.partes.map(function (p, i) { return montaParte(p, i, mudou, resp && resp[i]); });
+    caixas.forEach(function (c) {
+      tela.appendChild(c);
+      if (c.iniciar) c.iniciar();
+    });
+    tela.appendChild(responder);
+    var pausa = botao('Pausar e voltar ao início', inicio, 'leve pausa');
+    tela.appendChild(pausa);
+    mudou();
+    window.scrollTo(0, 0);
+  }
+
+  /* corrige uma parte por vez */
+  function corrige(q, caixas, responder, abre, pausa) {
+    var tudo = true, xpPartes = 0, ajudou = !!ajudas[atual];
+    /* salva o resultado antes de mostrar: recarregar a pagina nao apaga o erro */
+    if (q.partes.every(function (p, i) { return Sim.confere(p, respostas[i]); })) {
+      if (salvo.subida) salvo.subida.certa = true;
+    } else {
+      salvo.quedas[atual] = conta(salvo.quedas, atual) + 1;
+      salvo.subida = null;
+    }
+    salva();
+    responder.remove();
+    pausa.remove();
+    abre.disabled = true;
+    caixas.forEach(function (c) {
+      c.travada = true;
+      c.querySelectorAll('button, input').forEach(function (b) { b.disabled = true; });
+    });
+    (function revela(i) {
+      if (i === q.partes.length) { conclui(q, tudo, xpPartes, ajudou); return; }
+      var p = q.partes[i], c = caixas[i], ok = Sim.confere(p, respostas[i]);
+      tudo = tudo && ok;
+      c.classList.add(ok ? 'certa' : 'errada');
+      if (p.tipo === 'mc') c.querySelectorAll('.op')[p.certa].classList.add('gabarito');
+      c.appendChild(el('p', 'resp', ok ? 'Certo.' : 'Errado. Resposta certa: ' +
+        (p.tipo === 'seq' ? p.certa.join('   ') : p.tipo === 'mc' ? p.opcoes[p.certa] : p.certa)));
+      c.scrollIntoView({ block: 'center', behavior: calmo ? 'auto' : 'smooth' });
+      if (ok) {
+        combo++;
+        if (combo > salvo.melhorCombo) salvo.melhorCombo = combo;
+        var n = 5 + Math.min(combo, 10);
+        xpPartes += n;
+        som.certo();
+        estouraEm(c, VERDES, 24, 300);
+        ganha(n);
+        if (combo >= 15) medalha('combo');
+      } else {
+        combo = 0;
+        som.errado();
+        estouraEm(c, VERMELHOS, 24, 300);
+        topo(estadoTopo);
+      }
+      setTimeout(function () { revela(i + 1); }, calmo ? 0 : 750);
+    })(0);
+  }
+
+  /* premio por passar do andar atual; devolve as linhas do resumo */
+  function premia(ajudou) {
+    var k = atual + 1, linhas = ['Andar ' + k + ': ' + 10 * k + ' XP'];
+    if (!ajudou) {
+      linhas.push('Sem exemplo: 10 XP');
+      salvo.acertos[atual] = conta(salvo.acertos, atual) + 1;
+    }
+    if (k > salvo.recorde) {
+      salvo.recorde = k;
+      toast('Novo recorde', 'Andar ' + k);
+    }
+    ganha(10 * k + (ajudou ? 0 : 10));
+    medalha('andar1');
+    if (k >= T / 2) medalha('metade');
+    if (conta(salvo.quedas, atual) > 0) medalha('revanche');
+    if (Sim.temas.every(function (_, i) { return estrelas(i) === 3; })) medalha('dominio');
+    return linhas;
+  }
+
+  function conclui(q, tudo, xpPartes, ajudou) {
+    var k = atual + 1, ganho = ['Partes certas: ' + xpPartes + ' XP'];
+    topo(tudo ? 'certo' : 'erro');
+    var aviso = el('div', 'aviso ' + (tudo ? 'ok' : 'ruim'));
+    aviso.appendChild(el('b', '', tudo ? 'Você passou do andar ' + k + '.' : 'Você errou no andar ' + k + '.'));
+    aviso.appendChild(document.createTextNode(tudo
+      ? 'Antes de seguir, explique o código em voz alta e compare com o modelo abaixo.'
+      : 'Veja a execução passo a passo e ache onde a sua resposta mudou. Seu XP, suas estrelas e suas medalhas continuam.'));
+
+    if (tudo) {
+      som.andar();
+      ganho = ganho.concat(premia(ajudou));
+      guarda(k, []);
+    }
+    aviso.appendChild(el('p', 'ganho', ganho.join('. ') + '.'));
+    tela.appendChild(aviso);
+    var quadrinho = cena(tudo ? 'sobe' : 'cai', atual, tudo ? k : 0);
+    tela.appendChild(quadrinho);
+
+    tela.appendChild(el('h2', '', 'Veja acontecendo'));
+    q.visores.forEach(function (v) { tela.appendChild(visor(v)); });
+    var det = el('details');
+    det.appendChild(el('summary', '', 'Ver o resumo em texto'));
+    det.appendChild(html(q.explica));
+    tela.appendChild(det);
+    tela.appendChild(caixaLembrar(q));
+    tela.appendChild(el('h2', '', 'Como explicar na prova'));
+    tela.appendChild(el('div', 'modelo', q.modelo));
+
+    if (!tudo) {
+      var i = atual;
+      tela.appendChild(botao('Recomeçar do andar 1', recomeca, 'perigo'));
+      tela.appendChild(botao('Treinar este assunto antes', function () { treinaTema(i); }, 'leve treinar'));
+    } else if (atual < T - 1) {
+      tela.appendChild(botao('Subir para o andar ' + (k + 1), function () { atual++; mostra(); }, 'sobe'));
+    } else {
+      tela.appendChild(botao('Chegar ao topo', fim, 'sobe'));
+    }
+    if (tudo) tela.appendChild(botao('Pausar e voltar ao início', inicio, 'leve pausa'));
+    quadrinho.scrollIntoView({ block: 'center', behavior: calmo ? 'auto' : 'smooth' });
+  }
+
+  function fim() {
+    var n = Object.keys(ajudas).length;
+    salvo.subida = null;
+    salvo.gabaritos++;
+    if (!n) salvo.semAjuda++;
+    topo('fim');
+    som.topo();
+    fogos();
+    ganha(200);
+    medalha('topo');
+    if (!n) medalha('sozinho');
+    tela.textContent = '';
+    tela.appendChild(el('h1', '', 'Você chegou ao topo: ' + T + ' de ' + T));
+    tela.appendChild(cena('topo', T - 1, T));
+    tela.appendChild(el('p', '', n ? 'Você abriu o exemplo em ' + n + (n === 1 ? ' questão' : ' questões') + '. Tente de novo sem abrir nenhum.'
+      : 'Você não abriu nenhum exemplo.'));
+    tela.appendChild(el('p', '', 'Nesta subida, você ganhou ' + xpTentativa + ' XP. Foi a tentativa ' + salvo.tentativas + ', e você já chegou ao topo ' +
+      vezes(salvo.gabaritos) + ', ' + salvo.semAjuda + ' sem abrir exemplos.'));
+    tela.appendChild(caixaNivel());
+    tela.appendChild(botao('Subir de novo', recomeca));
+    tela.appendChild(botao('Voltar ao início', inicio, 'leve'));
+    window.scrollTo(0, 0);
+  }
+
+  inicio();
+})();
+</script>
+</body>
+</html>

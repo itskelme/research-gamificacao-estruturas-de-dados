@@ -1,0 +1,35 @@
+# material protegido da disciplina: fica so no computador, nunca vai para o repositorio
+/p1/
+/p2/
+/nao-cai-na-p2/
+/material/
+/LINKS.md
+/ESTUDO.md
+*.[pP][dD][fF]
+*.[pP][pP][tT]
+*.[pP][pP][tT][xX]
+*.[dD][oO][cC]
+*.[dD][oO][cC][xX]
+*.[zZ][iI][pP]
+*.[rR][aA][rR]
+*.7z
+*[sS][eE][nN][hH][aA]*
+
+# testes: dependencias e arquivos gerados
+node_modules/
+/tests/package-lock.json
+/tests/in.txt
+/tests/exp.txt
+/tests/out.txt
+/tests/confere
+/tests/saida/
+
+# binarios compilados
+*.exe
+*.o
+*.out
+
+# lixo de sistema
+desktop.ini
+Thumbs.db
+.DS_Store

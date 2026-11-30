@@ -1,0 +1,9 @@
+{
+  "name": "torre-p2-testes",
+  "private": true,
+  "license": "CC-BY-NC-4.0",
+  "description": "Testes da Torre da P2",
+  "devDependencies": {
+    "playwright-core": "1.65.1"
+  }
+}
