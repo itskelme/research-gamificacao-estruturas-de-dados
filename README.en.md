@@ -2,6 +2,8 @@
 
 > An exploratory academic essay on **gamification in technical courses**, with an offline, mobile-friendly **data structures game in C**. It is a product of [gamified-learning-harness](https://github.com/itskelme/gamified-learning-harness).
 
+**[▶ Play now (in Portuguese)](https://itskelme.github.io/research-gamificacao-estruturas-de-dados/)**
+
 [Versão em português](README.md) · [Essay (Portuguese)](docs/ENSAIO.md) · [Design decisions (Portuguese)](docs/DESIGN.md) · [Verification (Portuguese)](docs/VERIFICACAO.md) · [References](docs/REFERENCIAS.md)
 
 **Context:** Federal University of Santa Maria (UFSM), Brazil · Information Systems · Data Structures "A" (ELC1066) · Prof. Deise de Brum Saccol · second semester of 2026
@@ -20,7 +22,7 @@ This essay explores how a set of learning design rules, packaged as a harness, c
 
 ## The game
 
-[`simulado/simulado-p2.html`](simulado/simulado-p2.html) is a single HTML file with no dependencies. Download it and open it in a browser.
+[`simulado/simulado-p2.html`](simulado/simulado-p2.html) is a single HTML file with no dependencies. [Play it online](https://itskelme.github.io/research-gamificacao-estruturas-de-dados/), or download it to play offline in a browser.
 
 - A 10-floor tower. Each floor is one question with three parts, and any mistake sends the player back to floor 1 with new values.
 - A step-by-step visualizer that highlights the current line of code.

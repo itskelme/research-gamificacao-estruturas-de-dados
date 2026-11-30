@@ -2,6 +2,8 @@
 
 > Ensaio acadêmico exploratório sobre **gamificação no ensino de disciplinas técnicas**, com um jogo educacional de **Estruturas de Dados em C** que roda no celular, sem internet. É um produto do [gamified-learning-harness](https://github.com/itskelme/gamified-learning-harness).
 
+**[▶ Jogar agora](https://itskelme.github.io/research-gamificacao-estruturas-de-dados/)**
+
 [English version](README.en.md) · [Ensaio](docs/ENSAIO.md) · [Decisões de design](docs/DESIGN.md) · [Verificação](docs/VERIFICACAO.md) · [Referências](docs/REFERENCIAS.md)
 
 **Contexto:** UFSM · Sistemas de Informação · Estruturas de Dados "A" (ELC1066) · Profª Deise de Brum Saccol · 2026/2
@@ -48,10 +50,11 @@ As decisões seguem as regras do `gamified-learning-harness`, um conjunto de reg
 
 ## Como jogar
 
-1. Baixe [`simulado/simulado-p2.html`](simulado/simulado-p2.html).
-2. Abra o arquivo em um navegador, no celular ou no computador.
+**On-line:** abra <https://itskelme.github.io/research-gamificacao-estruturas-de-dados/> no celular ou no computador.
 
-O progresso fica no navegador em que você abriu o arquivo. Outro navegador, ou outra cópia do arquivo, pode começar do zero. Em alguns celulares, a prévia do aplicativo de arquivos não executa o jogo; nesse caso, abra o arquivo no navegador.
+**Sem internet:** baixe [`simulado/simulado-p2.html`](simulado/simulado-p2.html) e abra o arquivo em um navegador. Em alguns celulares, a prévia do aplicativo de arquivos não executa o jogo.
+
+O progresso fica salvo no navegador usado. A versão on-line e o arquivo baixado têm progressos separados.
 
 ## Relação com o gamified-learning-harness
 
@@ -82,6 +85,7 @@ O método, os comandos e os limites estão em [Verificação](docs/VERIFICACAO.m
 | Caminho | Conteúdo |
 |---|---|
 | [`simulado/`](simulado) | O jogo, em um arquivo HTML |
+| [`index.html`](index.html) | Página inicial do site, que leva ao jogo |
 | [`docs/ENSAIO.md`](docs/ENSAIO.md) | Ensaio: resumo, fundamentação, método, limites e próximos passos |
 | [`docs/DESIGN.md`](docs/DESIGN.md) | Cada regra do harness e como ela aparece no jogo |
 | [`docs/VERIFICACAO.md`](docs/VERIFICACAO.md) | Testes, resultados e como repetir |
